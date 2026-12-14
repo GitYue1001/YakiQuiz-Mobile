@@ -1938,7 +1938,11 @@
       toast('这张卡片没有可朗读的内容');
       return Promise.resolve(false);
     }
-    return speakValue(speech.reading || speech.text, { rate: rate, el: el });
+    var cur=reviewSession&&reviewSession.blind&&currentItem(engineRef(),reviewSession);
+    return speakValue(speech.reading || speech.text, { rate: rate, el: el }).then(function(ok){
+      if(ok===true&&cur&&cur.card.key===card.key)cur.item.heard=true;
+      return ok;
+    });
   }
 
   function exHTML(text) {
@@ -2015,6 +2019,7 @@
     var body = '';
     if (q.kind === 'meaning' || q.kind === 'reading' || q.kind === 'romaji') {
       var hideText = (q.kind === 'meaning' && session.blind && !(YQ.Coach && YQ.Coach.quiet()) && !answered);
+      if(!hideText&&!answered&&q.kind==='meaning')item.sawWord=true;
       var frontClass = String(q.prompt).length > 14 ? ' long' : '';
       body += hideText
         ? '<button type="button" class="srs-blind-btn" style="min-height:110px;margin:8px 0" data-act="srsSpeakCard" data-key="' + esc(card.key) + '">' + YQ.speakerIcon('lg') + ' 听读音选翻译<span>点击重播</span></button>'
@@ -2360,7 +2365,8 @@
     cur.item.picked = idx;
     var chosen = cur.item.q.options[idx];
     if (YQ.Coach && cur.item.q.kind === 'meaning') {
-      YQ.Coach.word(cur.card, session.blind && !YQ.Coach.quiet() ? 'listen' : 'meaning', chosen === cur.item.q.answer);
+      var blind=session.blind&&!YQ.Coach.quiet();
+      if(!blind||cur.item.heard&&!cur.item.sawWord)YQ.Coach.word(cur.card,blind?'listen':'meaning',chosen===cur.item.q.answer,{verified:blind});
     }
     if (chosen === cur.item.q.answer) {
       cur.item.verdict = 'ok';

@@ -31,6 +31,8 @@
     });
     var state=JSON.parse(data[stateKey]);
     if(!object(state)||!object(state.settings)||!object(state.stats)||!object(state.stats.days)||!object(state.lessons)||!object(state.kana)||!object(state.words)||!Array.isArray(state.words.saved)||!Array.isArray(state.wrong)||!Array.isArray(state.history))throw invalid;
+    if(state.practiceLog!==undefined&&Y.Personal&&!Y.Personal.valid(state.practiceLog))throw invalid;
+    if(state.foundation!==undefined && Y.Foundation && !Y.Foundation.valid(state.foundation))throw invalid;
     return {data:data,count:Object.keys(state.lessons).length,answered:Number(state.stats.answered)||0};
   }
   function replace(data,before){

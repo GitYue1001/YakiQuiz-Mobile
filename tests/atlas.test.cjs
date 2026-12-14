@@ -74,9 +74,9 @@ assert(lesson.answers[chk.id].ok);assert.equal(saved(chk.point,'use').right,1);
 actions.lessonMicroComplete();YQ.current=prior;assert.match(home(),/data-kind="words"/);assert.equal(data.yq_unit_lesson_l06,'1');
 assert(!A.due('N4',f.now).length);assert.equal(plan().weak[0].id,id);
 const pickAuto=()=>{let s=ctx.YQ_QUIZ.session(),current=s.questions[s.index];actions.quizSelect(el(current.answer));};
-actions.opStudy();assert.equal(ctx.YQ_QUIZ.session().questions[0].adapt.id,id);pickAuto();assert.equal(saved(id,'use').n,2);assert(!plan().weak.length);
+f.enterCourse();assert.equal(ctx.YQ_QUIZ.session().questions[0].adapt.id,id);pickAuto();assert.equal(saved(id,'use').n,2);assert(!plan().weak.length);
 f.advance(day);assert(plan().due.some(x=>x.id===chk.point));assert(plan().due.some(x=>x.id===id));
-C.skip(chk.point);home();actions.opStudy();assert.equal(ctx.YQ_QUIZ.session().questions[0].adapt.id,id);pickAuto();assert.equal(saved(id,'use').due,f.now+3*day);assert(!plan().due.some(x=>x.id===id));
+C.skip(chk.point);home();f.enterCourse();assert.equal(ctx.YQ_QUIZ.session().questions[0].adapt.id,id);pickAuto();assert.equal(saved(id,'use').due,f.now+3*day);assert(!plan().due.some(x=>x.id===id));
 const pair=plan().mixed;assert.equal(pair.length,2);assert.equal(pair[0].skill,'meaning');assert.equal(pair[1].skill,'use');
 for(let n=0;n<2;n++){actions.quizNext();pickAuto();}
 for(const t of pair){assert.equal(saved(t.id,t.skill).last,f.now);assert(!plan().mixed.some(x=>x.id===t.id));}

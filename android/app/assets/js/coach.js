@@ -44,19 +44,21 @@
     if(data.quiet && Y.stopSpeak)Y.stopSpeak();
     return persist();
   }
-  function record(id,skill,ok){
+  function record(id,skill,ok,meta){
     if(!id || !Object.prototype.hasOwnProperty.call(skills,skill) || !/^(?:s:|v:|k:)/.test(id))return;
     var group=data.items[id]||(data.items[id]={});
     var v=group[skill]||(group[skill]={n:0,right:0,run:0,trend:0});
     var now=Date.now();
     v.n++;v.right+=ok?1:0;v.last=now;v.run=ok?v.run+1:0;
     v.trend=0.65*v.trend+(ok?0:0.35);
-    v.due=now+(ok?[1,3,7,14,30][Math.min(4,v.run-1)]*DAY:600000);
+    if(Y.Personal)Y.Personal.observe(id,skill,ok,meta);
+    var factor=Y.Personal&&skill!=='recall'?Y.Personal.tune(skill).factor:1;
+    v.due=now+(ok?Math.round([1,3,7,14,30][Math.min(4,v.run-1)]*DAY*factor):600000);
     if(skill==='recall')day().returns++;else day().answers++;
     day().seen[id]=now;
     persist();
   }
-  function word(w,skill,ok){if(w && w.w)record(g.YQ_SRS.vocabKey(w.w,w.r||''),skill,ok);}
+  function word(w,skill,ok,meta){if(w && w.w)record(g.YQ_SRS.vocabKey(w.w,w.r||''),skill,ok,meta);}
   function evidence(id,skill){var group=data.items[id];return group && group[skill];}
   function focus(id,at){
     var group=data.items[id]||{}, chosen=null;
@@ -159,11 +161,7 @@
   // A round owns only its ungraded queue. The ordinary quiz owns navigation and feedback.
   function round(stage,unit,node){
     var seen=Object.create(null),retries=[],last='',missed=false,done=0,start=Date.now();
-    var limit=cap(), deadline=start+data.minutes*60000, fresh=null;
-    if(node && node.kind==='lesson' && unit.lesson){
-      var intro=Y.Knowledge.practice(unit.lesson)[0];
-      if(intro)fresh={id:intro.point,question:intro,skill:'use',intro:true,lesson:unit.id};
-    }
+    var limit=cap(), deadline=start+data.minutes*60000;
     function make(c){
       var q,skill=c.skill,options,answer;
       if(c.atlas){
@@ -174,11 +172,12 @@
         var source=c.question||Y.Knowledge.practice(Y.Knowledge.lessons[c.lesson].lesson).find(function(x){return x.point===c.id;});
         if(!source)return null;
         q={head:source.q,speak:source.ja||'',reading:source.rd||'',options:source.o.slice(),answer:source.a,explain:source.e,hint:source.hint,chineseOptions:source.cn,promptZh:source.promptZh,answerZh:source.answerZh};
-        if(c.intro)q.hint='先看例句 · '+source.e;
+
       } else {
         var kana=skill==='kana',w=c.word;
         if(!kana&&!w)return null;
         // Recognition is not spelling. Never award a spelling or listening grade for a visual choice.
+        if(!kana&&c.weak&&(skill==='spell'||skill==='listen'))return null;
         if(!kana)skill='meaning';
         var pool=kana?(g.YQ_KANA_FLAT.hira||[]).concat(g.YQ_KANA_FLAT.kata||[]).filter(function(x){return c.kana[x.k]&&c.kana[x.k].lastTs;}).map(function(x){return x.r;}):c.pool.map(function(x){return x.m;});
         answer=kana?c.reading:w.m;options=[answer];
@@ -188,7 +187,7 @@
         q={head:kana?c.title:w.w,speak:kana?c.title:w.w,reading:kana?'':w.r,isKana:kana,options:options,answer:options.indexOf(answer),chineseOptions:true,hint:kana?'选择读音':'选择词义',explain:kana?c.title+' · '+answer:w.r+' · '+answer};
       }
       q.drill=true;q.small=true;
-      q.adapt={id:c.id,skill:skill,word:c.word,atlas:!!c.atlas,kana:skill==='kana'?c.title:null,intro:c.intro,label:c.intro?'新课预习':c.weak?'巩固易错点':c.due?'到期复习':'综合练习'};
+      q.adapt={id:c.id,skill:skill,word:c.word,atlas:!!c.atlas,kana:skill==='kana'?c.title:null,label:c.weak?'巩固易错点':c.due?'到期复习':'综合练习'};
       return q;
     }
     function next(){
@@ -196,10 +195,10 @@
       if(retries.length && retries[0].after<=done)return retries.shift().q;
       var p=plan(stage,unit),all=p.weak.concat(p.due,p.mixed);
       if(!all.length && !done)return null;
-      if(fresh && done>0 && !missed && !seen[fresh.id])all.unshift(fresh);
+
       function rank(c){
         var same=last && (c.word?'meaning':c.skill)===last;
-        return (c.intro?120:c.score||12)+(c.weak?12:0)+(same?(missed?18:-65):0);
+        return (c.score||12)+(c.weak?12:0)+(same?(missed?18:-65):0);
       }
       all.sort(function(a,b){return rank(b)-rank(a);});
       for(var i=0;i<all.length;i++){

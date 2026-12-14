@@ -328,7 +328,7 @@
     rec.ok += 1;
     rec.at = Date.now();
     state.kana.written[key] = rec;
-    YQ.recordStudy(1, 1);
+    YQ.recordStudy(0, 0); // Self-checked handwriting is activity, not a graded answer.
     YQ.save();
     // Instant accumulation feedback: the character was handwritten correctly.
     if (YQ.Progress && typeof YQ.Progress.pulseGain === 'function') {

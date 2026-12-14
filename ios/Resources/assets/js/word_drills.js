@@ -1568,8 +1568,11 @@
     var btn = (el && el.classList) ? el : visibleSpeakerEl();
     if (btn) opts.el = btn;
     try {
+      var quick=session&&session.mode==='quick'&&session.quick, key=wordKey(word);
       var task = YQ.speak(text, opts);
-      if (task && typeof task.catch === 'function') task.catch(function () {});
+      if (task && typeof task.then === 'function') task.then(function(ok){
+        if(ok===true&&quick&&quick.wordKey===key&&quick.step==='meaning')quick.heard=true;
+      }).catch(function () {});
     } catch (e) { /* ignore */ }
   }
 
@@ -1986,6 +1989,7 @@
     if (!q.results) q.results = { easy: [], hard: [], again: [] };
     if (q.wordKey !== wordKey(word)) {
       q.wordKey = wordKey(word);
+      q.heard = false;
       q.step = 'meaning';
       q.choices = quickChoices(word);
       q.picked = '';
@@ -2138,7 +2142,7 @@
     var choice = q.choices[index];
     if (!choice) return;
     q.picked = choice.ok ? 'ok' : 'bad';
-    if (YQ.Coach && !YQ.Coach.quiet()) YQ.Coach.word(word,'listen',choice.ok);
+    if (YQ.Coach && q.heard && !YQ.Coach.quiet()) YQ.Coach.word(word,'listen',choice.ok,{verified:true});
     q.badIndex = index;
     q.busy = true;
     if (choice.ok) {
@@ -2197,7 +2201,7 @@
     tile.graded = true;
     if (ok) q.spellDone = 'ok'; else q.spellDone = 'bad';
     q.step = 'done';
-    if (YQ.Coach && !hinted) YQ.Coach.word(word,'spell',ok);
+    if (YQ.Coach && !hinted && q.picked!=='bad') YQ.Coach.word(word,'spell',ok);
     q.spellResult = gradeWord(word, grade);
     tile.gradeResult = q.spellResult;
 

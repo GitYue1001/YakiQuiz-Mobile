@@ -193,25 +193,39 @@
     return out;
   }
 
+  // Former favorites used a surface-only key. Preserve a practiced card when
+  // there is an exact dictionary reading, never collapse different readings.
   var db = loadDb();
   var saveTimer = null;
   var dirty = false;
+  Object.keys(db.cards).forEach(function(old){
+    var c=db.cards[old];
+    if(c.type!=='u'||!c.r||old!==userKey(c.w))return;
+    var match=(vocabIndex().byR[c.r]||[]).find(function(w){return w.w===c.w;});
+    if(!match)return;
+    var key=vocabKey(c.w,c.r), existing=db.cards[key];
+    if(!existing || !existing.reps){
+      c.type='v';c.lv=vocabLevel(match);db.cards[key]=c;
+    } else if(c.reps)return; // do not throw away distinct historical reviews
+    delete db.cards[old];dirty=true;
+  });
 
   function flush() {
     if (saveTimer) {
       clearTimeout(saveTimer);
       saveTimer = null;
     }
-    if (!dirty) return;
+    if (!dirty) return true;
     dirty = false;
     try {
-      if (!global.localStorage) return;
+      if (!global.localStorage) { dirty = true; return false; }
       db.updatedAt = now();
       global.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     } catch (e) {
       // Quota / private mode: keep working in memory and retry later.
       dirty = true;
     }
+    return !dirty;
   }
 
   function scheduleSave() {
@@ -428,43 +442,6 @@
    * Every word saved in the main word book automatically enters the SRS as a
    * custom ('u:') card.  This is intentionally cheap and idempotent.
    */
-  function syncSaved() {
-    var saved = savedWords();
-    var at = now();
-
-    // A word that is already tracked as a vocab card must not be duplicated
-    // as a custom card when it was merely starred in the word book.
-    var trackedVocabWords = Object.create(null);
-    Object.keys(db.cards).forEach(function (cardKey) {
-      var card = db.cards[cardKey];
-      if (card && card.type === 'v' && card.w) trackedVocabWords[String(card.w)] = true;
-    });
-
-    for (var i = 0; i < saved.length; i++) {
-      var item = saved[i];
-      if (!item || !item.w) continue;
-      var word = String(item.w);
-      var key = userKey(word);
-      var existing = db.cards[key];
-      if (!existing && trackedVocabWords[word]) continue;
-      if (!existing) {
-        db.cards[key] = {
-          type: 'u', w: word, r: String(item.r || ''), m: String(item.m || ''),
-          lv: '自建', ex: String(item.ex || ''),
-          s: 0, d: 5, reps: 0, lapses: 0, due: at, last: 0,
-          state: 'new', created: at
-        };
-        scheduleSave();
-        continue;
-      }
-      var changed = false;
-      if (item.r && existing.r !== item.r) { existing.r = String(item.r); changed = true; }
-      if (item.m && existing.m !== item.m) { existing.m = String(item.m); changed = true; }
-      if (item.ex && existing.ex !== item.ex) { existing.ex = String(item.ex); changed = true; }
-      if (changed) scheduleSave();
-    }
-  }
-
   // ------------------------------------------------------------- scheduling
   function retrievability(stability, elapsedDays) {
     stability = clamp(stability, 0.05, 36500);
@@ -681,7 +658,6 @@
   }
 
   function getDueCards(filterType, limit) {
-    syncSaved();
     var filter = filterType || 'all';
     var at = now();
     var out = [];
@@ -709,7 +685,6 @@
   }
 
   function getNewCards(level, limit) {
-    syncSaved();
     var chosen = LEVELS.indexOf(String(level)) >= 0 ? String(level) : 'N5';
     var max = limit == null ? 10 : Math.floor(num(limit, 10));
     if (max < 0) max = 0;
@@ -757,7 +732,6 @@
   }
 
   function getAllCards() {
-    syncSaved();
     return Object.keys(db.cards).map(function (key) {
       var copy = clone(db.cards[key]);
       copy.key = key;
@@ -795,7 +769,6 @@
   }
 
   function getSummary() {
-    syncSaved();
     var at = now();
     var dueCount = 0;
     var totalTracked = 0;
@@ -857,7 +830,6 @@
     isEnrolled: isEnrolled,
     removeCard: removeCard,
     reset: reset,
-    syncSaved: syncSaved,
     undo: undo,
     canUndo: canUndo,
     flush: flush,

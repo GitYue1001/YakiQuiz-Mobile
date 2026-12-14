@@ -4,7 +4,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { execFileSync } = require('child_process');
 
-const APK = process.argv[2] || path.join(__dirname, '..', 'dist', 'YakiQuiz-Android-0.1.1.apk');
+const APK = process.argv[2] || path.join(__dirname, '..', 'dist', 'YakiQuiz-Android-0.2.0.apk');
 const AAPT = process.env.AAPT || path.join(process.env.ANDROID_TOOLS_DIR || path.join(require('os').homedir(), 'YakiBuild', 'tools'), 'buildtools_raw', 'android-14', 'aapt.exe');
 const ASSETS_DIR = path.join(__dirname, '..', 'app', 'assets');
 const JNI_DIR = path.join(__dirname, '..', 'app', 'jniLibs');
@@ -341,11 +341,11 @@ else bad('launchable activity not found in badging');
 if (/application-label:'YakiQuiz/.test(badging)) ok('app label present');
 else bad('application label missing');
 const versionMatch = /versionCode='(\d+)'\s+versionName='([^']+)'/.exec(badging);
-const allowedVersions = [['29', '3.0.6'], ['30', '3.0.7'], ['31', '3.0.8'], ['32', '4.0.0'], ['33', '4.0.1'], ['34', '4.0.2'], ['35', '4.0.3'], ['36', '4.1.0'], ['37', '4.1.1'], ['38', '4.2.0'], ['39', '4.3.0'], ['40', '4.4.0'], ['41', '0.1.0'], ['42', '0.1.1']];
+const allowedVersions = [['29', '3.0.6'], ['30', '3.0.7'], ['31', '3.0.8'], ['32', '4.0.0'], ['33', '4.0.1'], ['34', '4.0.2'], ['35', '4.0.3'], ['36', '4.1.0'], ['37', '4.1.1'], ['38', '4.2.0'], ['39', '4.3.0'], ['40', '4.4.0'], ['41', '0.1.0'], ['42', '0.1.1'], ['44', '0.2.0']];
 const version = versionMatch && allowedVersions.find(v =>
   v[0] === versionMatch[1] && v[1] === versionMatch[2]);
 if (version) ok('versionCode ' + version[0] + ' / versionName ' + version[1]);
-else bad('incorrect APK version (want versionCode 42 / 0.1.1)' +
+else bad('incorrect APK version (want versionCode 44 / 0.2.0)' +
   (versionMatch ? ': found ' + versionMatch[1] + ' / ' + versionMatch[2] : ''));
 if (/sdkVersion:'26'/.test(badging) && /targetSdkVersion:'34'/.test(badging)) ok('minSdk 26 / targetSdk 34');
 else bad('incorrect SDK metadata');

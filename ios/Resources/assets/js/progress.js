@@ -939,10 +939,6 @@
       var v = resolveWord(raw);
       if (v) addWord(v.w);
     });
-    list(state && state.words && state.words.saved).forEach(function (raw) {
-      var v = resolveWord(raw);
-      if (v) addWord(v.w);
-    });
     var known = state && state.words && state.words.known;
     if (known && typeof known === 'object') {
       Object.keys(known).forEach(function (key) {
@@ -1121,12 +1117,6 @@
       });
     }
 
-    list(state && state.words && state.words.saved).forEach(function (raw) {
-      var v = resolveWord(raw);
-      if (!v) return;
-      put(wordKey(v), 3);
-    });
-
     list(profile.enrolledWords).forEach(function (raw) {
       var v = resolveWord(raw);
       if (!v) return;
@@ -1288,31 +1278,29 @@
     return { done: done, total: lessons.length, ratio: lessons.length ? done / lessons.length : 0 };
   }
 
-  function computeActiveStage(learnedCount) {
-    var idx = STAGES.indexOf(profile.startStage);
-    if (idx < 0) idx = 0;
+  function stageComplete(stage) {
     function cleared(kind, id) {
       try { return global.localStorage.getItem('yq_unit_' + kind + '_' + id) === '1'; }
       catch (e) { return false; }
     }
-    var guard = 0;
-
-    while (idx < STAGES.length - 1 && guard++ < 10) {
-      var stage = STAGES[idx];
-      var progress = stageLessonProgress(stage);
-      var canAdvance;
-      if (stage === 'S0') {
-        canAdvance = true;
-        for (var row=1;row<=8;row++) {
-          var id='s0-0'+row;
-          if (!cleared('kana',id)||!cleared('flick',id)||!cleared('words',id)) {canAdvance=false;break;}
-        }
-      } else {
-        canAdvance = progress.total > 0 && progress.done === progress.total && lessonsForStage(stage).every(function(l){
-          return cleared('words',l.i) && cleared('quiz',l.i);
-        });
+    if (stage === 'S0') {
+      for (var row=1;row<=8;row++) {
+        var id='s0-0'+row;
+        if (!cleared('kana',id)||!cleared('flick',id)||!cleared('words',id)) return false;
       }
-      if (!canAdvance) break;
+      return true;
+    }
+    var progress = stageLessonProgress(stage);
+    return progress.total > 0 && progress.done === progress.total && lessonsForStage(stage).every(function(l){
+      return cleared('words',l.i) && cleared('quiz',l.i);
+    });
+  }
+
+  function computeActiveStage(learnedCount) {
+    var idx = Math.max(0,STAGES.indexOf(profile.startStage));
+    while (idx < STAGES.length - 1) {
+      var stage = STAGES[idx];
+      if (!stageComplete(stage) || (YQ.Foundation && YQ.Foundation.needsCheck(stage))) break;
       idx++;
     }
     return STAGES[idx];
@@ -2908,6 +2896,7 @@
     runPlanStep: runPlanStep,
     enrollLesson: enrollLesson,
     isLessonDone: isLessonDone,
+    stageComplete: stageComplete,
     getEnrolledLessons: function () {
       var rows = [];
       Object.keys(profile.enrolledLessons || {}).forEach(function (id) {

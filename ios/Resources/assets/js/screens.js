@@ -125,6 +125,15 @@
   var practiceFoldOpen = false;
   var kanaScreenTab = 'drill';
   var wordsScreenTab = 'drill';
+  YQ.openWordDictionary = function () {
+    wordsScreenTab = 'dict';
+    state.settings.wordScope = 'dict';
+    state.settings.wordKanaRow = 'all';
+    state.settings.wordLevel = 'ALL';
+    state.settings.wordQuery = '';
+    vocabShown = 60;
+    YQ.go('/learn/words');
+  };
   var wordsGuideTried = false;
   var practiceMicroLevel = '';
   var lessonMicro = { id: null, index: 0, answers: {}, view: 'micro', deck: null };
@@ -2094,11 +2103,11 @@
   // =====================================================================
   var CP_STAGE_LABELS = {
     S0: '零基础',
-    N5: '初级标准',
-    N4: '进阶标准',
+    N5: '入门',
+    N4: '初级',
     N3: '中级',
-    N2: '高阶',
-    N1: '冲刺'
+    N2: '进阶',
+    N1: '高阶'
   };
 
   var S0_CAMPAIGN = [
@@ -3432,19 +3441,11 @@
         for (var ci = 0; ci < cards.length; ci++) {
           var c = cards[ci];
           if (!c || (c.type !== 'v' && c.type !== 'u') || !c.w) continue;
-          var label = (c.reps || 0) >= 2 ? '已掌握' : ((c.reps || 0) >= 1 ? '已复习' : '复习中');
+          if (!c.reps) continue;
+          var label = c.due <= Date.now() ? '待复习' : c.state === 'review' && c.s >= 21 ? '已掌握' : '已练习';
           upsert({ w: c.w, r: c.r || '', m: c.m || '', lv: c.lv || 'N5', ex: c.ex || '' }, label);
         }
       } catch (e) {}
-    }
-
-    // 3. Saved in wordbook
-    var saved = state.words.saved || [];
-    for (var si = 0; si < saved.length; si++) {
-      var sv = saved[si];
-      if (!sv || !sv.w) continue;
-      var full = vocabLookup[sv.w + '|' + (sv.r || '')] || sv;
-      upsert(full, '已收藏');
     }
 
     return out;
@@ -3607,7 +3608,7 @@
       (kanaRow !== 'all' && KANA_ROW_MAP[kanaRow] ? ' · ' + KANA_ROW_MAP[kanaRow].label + '行' : '');
 
     var emptyBlock = wordScope === 'learned' && learnedAll.length === 0
-      ? empty('还没有已学单词', '去「每日学习」背词、在复习中打卡或点 ☆ 收藏后会自动归入这里')
+      ? empty('还没有已学单词', '在「专注背词」完成回忆，或在词条上标记已学')
       : empty('没有找到匹配单词', '试试切换假名行、级别或换个关键词');
 
     return {
@@ -4335,7 +4336,7 @@
     state.lessons = state.lessons || {};
     state.lessons[l.i] = 1;
     try {
-      if (!alreadyDone) YQ.recordStudy(1, 1);
+      if (!alreadyDone) YQ.recordStudy(0, 0);
       if (!YQ.save(true)) throw new Error('Lesson progress could not be saved');
     } catch (e) {
       if (previousFlag) state.lessons[l.i] = previousFlag;
@@ -4697,7 +4698,7 @@
         '<div class="card-title">学习起点 / 阶段切换</div>' +
         '<div class="set-row"><span>当前阶段</span><b>' + esc(stageCode + ' ' + stageName) + '</b></div>' +
         '<button type="button" class="btn ghost wide" data-act="openStagePicker">切换学习起点 →</button>' +
-        '<div class="muted tiny">S0 零基础 / N5 初级标准 / N4 进阶标准 / N3 中级 / N2 高阶 / N1 冲刺</div>' +
+        '<div class="muted tiny">S0 零基础 / N5 入门 / N4 初级 / N3 中级 / N2 进阶 / N1 高阶</div>' +
       '</section>' +
       '<section class="card">' +
         '<div class="card-title">外观模式</div>' +
@@ -4862,7 +4863,7 @@
     var lessonTotal = statNum('lessons', 30);
     return '<div class="pad">' +
       '<button class="back-btn" data-act="back" data-fallback="/me">← 返回' + esc(YQ.prevLabel('我的')) + '</button>' +
-      pageHead('关于', 'YAKIQUIZ // v0.1.1') +
+      pageHead('关于', 'YAKIQUIZ // v0.2.0') +
       '<section class="card">' +
         '<div class="card-title">这是什么</div>' +
         '<p class="about-p">YakiQuiz 把主线、随课回想和针对性练习串在一起，覆盖从五十音到 N1 的内容：五十音、' +
@@ -5433,6 +5434,7 @@
         '<div class="ks-label">词性 / 级别</div>' +
         '<div class="muted small">' + esc(v.p) + ' · ' + esc(v.l) + '</div>' +
         (YQ.Atlas ? YQ.Atlas.dictionary(v) : '') +
+        (YQ.WordPlan ? YQ.WordPlan.planButton(v.w,v.r) : '') +
         '<button class="btn ' + (known ? 'ghost' : 'primary') + ' wide mt12" data-act="toggleKnownWord" data-w="' + esc(v.w) + '" data-r="' + esc(v.r) + '">' +
           (known ? '取消「已学」标记' : '标记为已学单词') + '</button>' +
         '<button class="btn ghost wide mt8" data-act="toggleWord" data-w="' + esc(v.w) + '" data-r="' + esc(v.r) + '">' +
@@ -5460,7 +5462,7 @@
       YQ.toast('已取消已学标记');
     } else {
       state.words.known[k] = 1;
-      YQ.recordStudy(1, 1);
+      YQ.recordStudy(0, 0);
       YQ.toast('已标记为已学单词');
     }
     YQ.save();
@@ -5515,14 +5517,14 @@
     if (!flash) return;
     var v = flash.deck[flash.i];
     state.words.known[v.w + '|' + v.r] = 1;
-    YQ.recordStudy(1, 1);
+    YQ.recordStudy(0, 0);
     nextFlash();
   });
   YQ.action('flashNo', function () {
     if (!flash) return;
     var v = flash.deck[flash.i];
     delete state.words.known[v.w + '|' + v.r];
-    YQ.recordStudy(1, 0);
+    YQ.recordStudy(0, 0);
     nextFlash();
   });
 
@@ -6018,6 +6020,14 @@
     var unitId = el.getAttribute('data-unit') || '';
     var lessonId = el.getAttribute('data-lesson') || '';
     cpDismissClearOverlay();
+    if (YQ.Foundation && (kind==='kana'||kind==='lesson')) {
+      var stage=currentCampaignStage();
+      var part=YQ.Foundation.suggest(stage,{id:unitId});
+      if (part) {
+        YQ.Foundation.lesson(part,function(){cpLaunchNode(kind,unitId,lessonId);});
+        return;
+      }
+    }
     cpLaunchNode(kind, unitId, lessonId);
   });
 
@@ -6048,7 +6058,7 @@
         '" data-act="pickHomeStage" data-v="' + st.id + '">' +
         '<span class="hm-sheet-no">' + esc(st.id) + '</span>' +
         '<span class="hm-sheet-main"><b>' + esc(st.id + ' ' + (CP_STAGE_LABELS[st.id] || st.label)) + '</b>' +
-          '<em>' + esc(st.id === 'S0' ? '五十音 + 9键 + 真词闭环' : '标准日语教学闯关') + '</em></span>' +
+          '<em>' + esc(({S0:'认识假名，练习输入和读词',N5:'用基础句型表达日常需要',N4:'练习动词变化和日常对话',N3:'结合语境理解句型和表达',N2:'辨析相近表达，理解复杂句子',N1:'把握细微语气和抽象表达'})[st.id]) + '</em></span>' +
         '<span class="hm-sheet-stamp">' + (on ? '当前' : '切换') + '</span>' +
       '</button>';
     }).join('');

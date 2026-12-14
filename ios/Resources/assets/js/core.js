@@ -110,7 +110,12 @@
     if (global.YQ && global.YQ.Recall) global.YQ.Recall.reset();
     if (global.YQ && global.YQ.Knowledge) global.YQ.Knowledge.reset();
     if (global.YQ && global.YQ.Coach) global.YQ.Coach.reset();
+    if (global.YQ && global.YQ.Guided) global.YQ.Guided.clear();
     var fresh = clone(DEFAULTS);
+    if (global.YQ && global.YQ.Foundation) {
+      global.YQ.Foundation.clear();
+      fresh.foundation = global.YQ.Foundation.initial(false);
+    }
     Object.keys(state).forEach(function (k) { delete state[k]; });
     Object.keys(fresh).forEach(function (k) { state[k] = fresh[k]; });
     state.settings.fontSize = normalizeFz(state.settings.fontSize);
@@ -265,7 +270,7 @@
         if (max > 8) max = 8;
         for (var n = max; n >= 1; n--) {
           var sub = value.substr(i, n);
-          var reading = dict[sub];
+          var reading = sub === '田中さん' ? 'たなかさん' : dict[sub];
           if (reading != null && reading !== '' && FURI_KANJI_RE.test(sub)) {
             matched = sub;
             matchedReading = String(reading);
@@ -304,10 +309,19 @@
   // ---------- sheet ----------
   var sheetOpen = false;
   var onSheetDismiss = null;
+  var sheetParents = []; // Only explicit child sheets retain their opener.
   function sheet(html, opts) {
     opts = opts || {};
     var mask = $('#sheet-mask'), box = $('#sheet');
     if (!mask || !box) return;
+    if (sheetOpen && opts.restoreParent) {
+      var parent = { nodes: document.createDocumentFragment(), scroll: box.scrollTop,
+        tall: box.classList.contains('tall'), dismiss: onSheetDismiss, restore: opts.restoreParent };
+      while (box.firstChild) parent.nodes.appendChild(box.firstChild);
+      sheetParents.push(parent);
+    } else if (!opts.replaceChild) {
+      sheetParents.length = 0;
+    }
     box.innerHTML = '<div class="sheet-grip"></div>' + html;
     box.classList.toggle('tall', !!opts.tall);
     mask.classList.add('open');
@@ -321,6 +335,18 @@
 
   function closeSheet() {
     var mask = $('#sheet-mask');
+    var box = $('#sheet');
+    if (sheetOpen && box && sheetParents.length) {
+      var parent = sheetParents.pop();
+      box.innerHTML = '';
+      box.classList.toggle('tall', parent.tall);
+      box.appendChild(parent.nodes);
+      onSheetDismiss = parent.dismiss;
+      parent.restore(box);
+      box.scrollTop = parent.scroll;
+      return;
+    }
+    sheetParents.length = 0;
     if (mask) mask.classList.remove('open');
     sheetOpen = false;
     var resume = onSheetDismiss;
@@ -1891,6 +1917,7 @@
     activeElement = opts.el || (els[0] || null);
     activeElements = els;
     markSpeaking(activeElements, true);
+    var completed = false;
     for (var i = 0; i < spoken.length && token === speechToken; i++) {
       var piece = cleanSpeechText(spoken[i], opts);
       if (!piece || !canSpeak(piece, opts)) continue;
@@ -1902,6 +1929,7 @@
         var utterance = cleanSpeechText(pieces[p], { isKana: opts.isKana, chunk: true });
         if (!utterance) utterance = pieces[p];
         var ok = await startUtterance(utterance, opts);
+        if (ok) completed = true;
         if (!ok) {
           // An empty / non-Japanese fragment must never stop valid runs.
           if (!utterance.trim() || !canSpeak(utterance, opts)) continue;
@@ -1911,7 +1939,9 @@
       }
       if (failed) break;
     }
+    var success = completed && !failed && token === speechToken;
     if (token === speechToken) clearSpeaking();
+    return success;
   }
 
   var PURE_KANA_READING = /^[\u3041-\u3096\u30A1-\u30FC・\s]+$/;
@@ -2308,6 +2338,8 @@
     if (path.charAt(0) !== '/') path = '/' + path;
     var base = baseRoutePath(path);
     var rootTab = base === '/home' || !!ROOT_TABS[base];
+    // A finished warm-up is a handoff, not a destination to revisit on Back.
+    if (current && (current.name === '/guided' || current.name === '/foundation') && base !== current.name && !rootTab) replace = true;
     if (rootTab) {
       // Bottom tabs must never add WebView history entries; replace the current
       // one so the system back key sees a flat Home -> tab -> Home model.
@@ -2543,6 +2575,8 @@
     '/learn':         '五十音',
     '/lookup':        '查表',
     '/learn/words':   '词库',
+    '/guided': '词语小课',
+    '/foundation': '入门练习',
     '/kanji':         '汉字',
     '/learn/kanji':   '汉字',
     '/learn/lessons': '系统课',
@@ -2886,7 +2920,8 @@
     var tnav = $('#thumb-nav');
     if (tnav) {
       var tab = /^\/(me|settings|guides|about)/.test(cur)?3:/^\/(growth|stats)/.test(cur)?2:
-        /^\/(home|roadmap|lesson\/|daily)/.test(cur)?0:1;
+        /^\/(home|guided|foundation|roadmap|lesson\/|daily)/.test(cur)?0:1;
+      if (cur === '/foundation' && navStack[1] === '/growth') tab = 2;
       var icons=[
         'M3 5Q8 3 12 6Q16 3 21 5V20Q16 18 12 21Q8 18 3 20ZM12 6V21',
         'M12 2a10 10 0 1 0 .01 0ZM16.5 7.5L14 14 7.5 16.5 10 10Z',

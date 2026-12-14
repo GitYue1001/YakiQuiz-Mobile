@@ -15,7 +15,7 @@
     'data/questions.js',
     'data/stats.js', 'atlas/sound.js', 'atlas/library.js'
   ];
-  var CODE = ['js/data.js', 'js/srs.js', 'js/progress.js', 'js/knowledge.js', 'js/coach.js', 'js/recall.js', 'js/backup.js', 'js/guide.js', 'js/lab.js', 'js/sfx.js', 'js/flick.js', 'js/quiz.js', 'js/write.js', 'js/kana_trace.js', 'js/kana_drills.js', 'js/word_drills.js', 'js/pitch.js', 'js/journey.js', 'js/atlas.js', 'js/mission.js', 'js/screens.js'];
+  var CODE = ['js/data.js', 'js/srs.js', 'js/progress.js', 'js/knowledge.js', 'js/coach.js', 'js/recall.js', 'js/backup.js', 'js/guide.js', 'js/lab.js', 'js/sfx.js', 'js/flick.js', 'js/quiz.js', 'js/write.js', 'js/kana_trace.js', 'js/kana_drills.js', 'js/word_drills.js', 'js/pitch.js', 'js/journey.js', 'js/atlas.js', 'js/word_plan.js', 'js/foundation_data.js', 'js/foundation.js', 'js/guided.js', 'js/personal.js', 'js/mission.js', 'js/screens.js'];
   var ALL = DATA.concat(CODE);
 
   var loaded = 0;

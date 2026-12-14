@@ -87,3 +87,37 @@ body button.yq-pitch:active,.op button.yq-pitch:hover{background:#e5fa1a;color:#
 .one-home .op-scene p{max-width:60%;text-shadow:0 1px 4px #121315,0 1px 6px #121315}
 .one-home .op-main{min-height:72px;font-size:21px;padding-inline:24px}.one-home .op-main b{font-size:32px}
 @media(max-height:560px){.op.one-home{padding-top:0}.one-home .op-scene{min-height:116px}.one-home .op-mountain{max-height:150px}}
+
+/* One start button, two study preferences. */
+.op .wp-switch,.gw-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}
+.op .wp-switch{border-bottom:1px solid var(--line-strong);margin:6px 0 18px}
+.op .wp-switch button{position:relative;text-align:center;font-weight:700;color:var(--ink2);font-size:calc(15px * var(--fz));min-height:50px}
+.op .wp-switch button[aria-pressed=true]{color:var(--ink);font-weight:900}
+.op .wp-switch button[aria-pressed=true]:after{content:'';position:absolute;bottom:-1px;left:10%;width:80%;height:4px;background:var(--ink);border-right:14px solid var(--op-y)}
+.wp-books .op-line[aria-pressed=true]{border-left:5px solid var(--op-y);padding-left:10px}
+.op .wp-plan{display:block;width:100%;text-align:center;border:1px solid var(--line-strong);font-weight:700;margin:12px 0}
+.gw{max-width:580px;padding-top:6px}.gw .op-track{margin:0 0 20px;background:var(--line-strong)}
+.gw .op-track i{box-shadow:inset 0 -1px 0 #0003}.gw .op-label{margin:8px 0 12px}
+.gw .gw-word{position:relative;isolation:isolate;overflow:hidden;padding:10px 18px 24px;background:#18191c;background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:22px 22px;color:white;border-top:3px solid var(--op-y)}
+.gw-word small{color:#ddd;max-width:75%}.gw-word .gw-ink{position:absolute;right:3%;top:30%;width:33%;max-height:57%;color:var(--op-y);z-index:-1}
+.gw .gw-word h2{font-size:calc(36px * var(--fz));margin:12px 0 3px;color:white;letter-spacing:.02em;line-height:1.35}.gw .gw-ink~h2,.gw .gw-ink~.gw-reading{max-width:65%}
+.gw-reading{font-size:calc(17px * var(--fz));color:var(--op-y)}.gw-meaning{font-size:calc(19px * var(--fz));margin-top:12px;line-height:1.6;display:block}
+.gw .gw-play{border:1px solid currentColor;padding:6px 12px;font-size:14px;font-weight:800;white-space:nowrap;min-height:42px}.gw-word .gw-play{color:var(--op-y)}
+.gw .gw-example{margin-top:16px;border-left:4px solid var(--op-y);padding:8px 12px;background:var(--card)}.gw-example strong{font-size:calc(21px * var(--fz));flex:1 1 150px;line-height:1.9}.gw .gw-example p{color:var(--ink2);margin-top:4px;font-size:calc(15px * var(--fz))}
+.gw .gw-note{font-size:calc(15px * var(--fz));color:var(--ink);margin:16px 0}.gw .op-main{margin-top:18px}.gw .gw-skip{display:block;margin:12px auto 0;color:var(--ink2);font-size:14px}
+.gw .gw-pick{border:1px solid var(--line-strong);text-align:center;font-weight:800;min-height:58px;padding:10px 4px}.gw .gw-pick.chosen{background:var(--op-y);color:#141518;border-color:#141518}.gw-list{margin:14px 0}.gw-list>div{display:grid;grid-template-columns:1fr 1.5fr auto;gap:10px;align-items:center;border-bottom:1px solid var(--line-strong);padding:15px 0}.gw-list span{font-size:14px}.gw-list small{white-space:nowrap}
+@media(max-height:740px){.op.one-home{padding-top:10px}.one-home .op-scene{min-height:155px}.one-home .op-main{min-height:60px}.gw .op-track{margin-bottom:12px}.gw .gw-word{padding-bottom:15px}}
+
+/* Short examples, optional hints and stage checks share the guided lesson shell. */
+.fd h2{margin:14px 0 8px;line-height:1.4;font-size:calc(24px * var(--fz))}
+.fd-prompt{padding:18px 14px;background:#18191c;color:white;border-top:3px solid var(--op-y);line-height:1.65;font-size:calc(22px * var(--fz));overflow-wrap:anywhere}
+.fd .op-line,.fd-hint .op-line,.op-stat .op-line{display:block;width:100%;text-align:left;white-space:normal;min-height:48px;padding:12px 4px;line-height:1.5}
+.fd .fd-choice{margin:10px 0;padding:13px;border:1px solid var(--line-strong);font-size:calc(18px * var(--fz));overflow-wrap:anywhere}
+.fd-hint summary{cursor:pointer;font-weight:700;min-height:44px;padding:12px 0;font-size:calc(15px * var(--fz))}.fd .gw-example strong{overflow-wrap:anywhere}.fd .gw-example .op-strip{flex-wrap:wrap}.fd .op-strip>button{min-height:44px}.fd .gw-example p{line-height:1.7}.fd .gw-note{line-height:1.7}
+
+.atlas .at-group,.atlas .at-summary{padding:10px 12px;background:var(--bg2);border-left:4px solid var(--op-y);font-size:calc(14px * var(--fz));line-height:1.6;color:var(--ink)}
+.atlas .at-group{margin-top:16px;min-height:48px}.atlas .at-group button{font-weight:800;text-decoration:underline}
+.atlas .at-slot{display:inline-block;max-width:100%;vertical-align:baseline;margin:2px 3px;padding:0 5px;min-width:1.8em;text-align:center;border-bottom:2px solid currentColor;background:var(--card)}
+.atlas [data-at-status]{font-weight:700;line-height:1.55}.atlas .op-main+.op-line{justify-content:center}
+
+.op .pe-input{display:block;width:100%;min-height:50px;padding:12px;font-size:18px;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);margin:12px 0;box-sizing:border-box}.op .op-stat.fd-hint .op-strip{padding:6px 0}.op .op-stat.fd-hint p{margin:9px 0;line-height:1.7}.op .op-stat.fd-hint summary{min-height:46px}
