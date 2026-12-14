@@ -3,7 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = process.argv[2] || 'C:\\Users\\Ren\\YakiQuizAndroid\\app\\assets';
+const ROOT = process.argv[2] || path.resolve(__dirname, '../app/assets');
 const PORT = parseInt(process.argv[3] || '8123', 10);
 
 const MIME = {
@@ -14,6 +14,8 @@ const MIME = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.mp3': 'audio/mpeg',
+  '.webp': 'image/webp',
+  '.ogg': 'audio/ogg',
   '.m4a': 'audio/mp4',
   '.onnx': 'application/octet-stream'
 };

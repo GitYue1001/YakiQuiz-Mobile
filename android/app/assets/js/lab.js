@@ -1759,7 +1759,7 @@
       var wrongM = pickDistractors(pool, 3, function (v) { return shortMeaning(v.m); }, meaning);
       return {
         kind: 'meaning',
-        label: '第 1/3 关 · 听音选翻译',
+        label: '第 1/3 关 · 选择词义',
         prompt: word,
         answer: meaning,
         options: shuffleArr([meaning].concat(wrongM)),
@@ -2007,14 +2007,14 @@
     var head = '<div class="srs-drill-top">' +
       roundPipsHTML(item.round) +
       '<span class="srs-kind" style="margin:0">' + esc(q.label) + '</span>' +
-      (item.round === 1
+      (item.round === 1 && !(YQ.Coach && YQ.Coach.quiet())
         ? '<button type="button" class="btn xs ghost" data-act="reviewBlindToggle">' + (session.blind ? '显示字' : '盲听') + '</button>'
         : '<span class="badge">' + esc(card.lv || 'N5') + '</span>') +
     '</div>';
 
     var body = '';
     if (q.kind === 'meaning' || q.kind === 'reading' || q.kind === 'romaji') {
-      var hideText = (q.kind === 'meaning' && session.blind && !answered);
+      var hideText = (q.kind === 'meaning' && session.blind && !(YQ.Coach && YQ.Coach.quiet()) && !answered);
       var frontClass = String(q.prompt).length > 14 ? ' long' : '';
       body += hideText
         ? '<button type="button" class="srs-blind-btn" style="min-height:110px;margin:8px 0" data-act="srsSpeakCard" data-key="' + esc(card.key) + '">' + YQ.speakerIcon('lg') + ' 听读音选翻译<span>点击重播</span></button>'
@@ -2359,6 +2359,9 @@
     var idx = parseInt(el.getAttribute('data-i'), 10);
     cur.item.picked = idx;
     var chosen = cur.item.q.options[idx];
+    if (YQ.Coach && cur.item.q.kind === 'meaning') {
+      YQ.Coach.word(cur.card, session.blind && !YQ.Coach.quiet() ? 'listen' : 'meaning', chosen === cur.item.q.answer);
+    }
     if (chosen === cur.item.q.answer) {
       cur.item.verdict = 'ok';
       haptic(8);
@@ -2389,7 +2392,9 @@
       toast('请输入假名、汉字或罗马音');
       return;
     }
-    if (checkSpelling(val, cur.item.q)) {
+    var correct = checkSpelling(val, cur.item.q);
+    if (YQ.Coach && !cur.item.hintShown) YQ.Coach.word(cur.card, 'spell', correct);
+    if (correct) {
       cur.item.verdict = 'ok';
       haptic(10);
     } else {

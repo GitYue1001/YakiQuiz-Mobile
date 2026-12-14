@@ -1,5 +1,5 @@
 # YakiQuiz Android - build script (no Gradle: aapt2 + javac + d8 + zipalign + apksigner)
-# Usage:  powershell -ExecutionPolicy Bypass -File build.ps1
+# Usage: powershell -File android/build.ps1
 $ErrorActionPreference = "Stop"
 
 $ROOT     = $PSScriptRoot
@@ -8,11 +8,11 @@ $JDK      = if ($env:JAVA_HOME) { $env:JAVA_HOME } else { (Get-ChildItem "$SDK\j
 $BT       = (Get-ChildItem "$SDK\buildtools_raw" -Directory | Select-Object -First 1).FullName
 $AJAR     = (Get-ChildItem "$SDK\platform_raw" -Directory | Select-Object -First 1).FullName + "\android.jar"
 $APP      = "$ROOT\app"
-$BUILD    = "$ROOT\build"
+$BUILD    = "$ROOT\build\package"
 $DIST     = "$ROOT\dist"
-$KS       = if ($env:YQ_KEYSTORE_PATH) { $env:YQ_KEYSTORE_PATH } else { "$ROOT\keystore\debug.jks" }
-$KS_PASS  = if ($env:YQ_KEYSTORE_PASS) { $env:YQ_KEYSTORE_PASS } else { "changeit" }
-$APK_NAME = "YakiQuiz-Android-4.2.0.apk"
+$KS = $env:YQ_KEYSTORE_PATH
+if (-not $KS -or -not $env:YQ_KEYSTORE_PASS) { throw 'Set YQ_KEYSTORE_PATH and YQ_KEYSTORE_PASS locally before signing.' }
+$APK_NAME = "YakiQuiz-Android-0.1.1.apk"
 
 $env:JAVA_HOME = $JDK
 foreach ($p in @($JDK, $BT, $AJAR)) { if (-not (Test-Path $p)) { throw "missing tool: $p" } }
@@ -22,12 +22,13 @@ Write-Host "BT  : $BT"
 
 if (Test-Path -LiteralPath $BUILD) {
     $resolvedBuild = Get-Item -LiteralPath $BUILD -Force
-    $expectedBuild = Join-Path (Resolve-Path -LiteralPath $ROOT).Path "build"
+    $expectedBuild = Join-Path (Resolve-Path -LiteralPath $ROOT).Path "build\package"
     if ($resolvedBuild.FullName -ne $expectedBuild -or ($resolvedBuild.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw "Unexpected build directory: $($resolvedBuild.FullName)"
     }
     Remove-Item -LiteralPath $resolvedBuild.FullName -Recurse -Force
 }
+if (-not (Test-Path "$APP\assets\atlas\library.js")) { throw "Run tools/import_atlas.py before building" }
 $assets = "$BUILD\apk-assets"
 $extra = "$BUILD\apk_extra"
 New-Item -ItemType Directory -Force -Path "$BUILD\gen", "$BUILD\classes", "$BUILD\dex", $DIST, $assets, $extra | Out-Null
@@ -78,8 +79,8 @@ Run "$BT\aapt2.exe" @(
     "--java", "$BUILD\gen",
     "--min-sdk-version", "26",
     "--target-sdk-version", "34",
-    "--version-code", "38",
-    "--version-name", "4.2.0",
+    "--version-code", "42",
+    "--version-name", "0.1.1",
     "-0", "vvm",
     "--auto-add-overlay",
     "$BUILD\res.zip"
@@ -125,24 +126,20 @@ Run "$BT\zipalign.exe" @("-p", "-f", "4", "$BUILD\base.apk", "$BUILD\aligned.apk
 
 # aapt2 (Windows) writes nested asset paths with '\' separators; Android needs '/'
 Write-Host "[5b/6] normalize asset paths"
-$nodeExe = "node"
-Run $nodeExe @("$ROOT\tools\fix-asset-paths.js", "$BUILD\aligned.apk") "fix-asset-paths" | ForEach-Object { $_.Out | ForEach-Object { Write-Host "  $_" } }
+if ($env:YQ_ELECTRON_NODE) {
+    $env:ELECTRON_RUN_AS_NODE = '1'
+    $fix = Start-Process -FilePath $env:YQ_ELECTRON_NODE -ArgumentList @("`"$ROOT\tools\fix-asset-paths.js`"", "`"$BUILD\aligned.apk`"") -Wait -NoNewWindow -PassThru -RedirectStandardOutput "$BUILD\fix.log" -RedirectStandardError "$BUILD\fix.err"
+    if ($fix.ExitCode -ne 0) { throw 'fix-asset-paths failed' }
+} else {
+    Run 'node' @("$ROOT\tools\fix-asset-paths.js", "$BUILD\aligned.apk") 'fix-asset-paths' | ForEach-Object { $_.Out | ForEach-Object { Write-Host "  $_" } }
+}
 
 Write-Host "[6/6] sign"
-if (-not (Test-Path $KS)) {
-    New-Item -ItemType Directory -Force -Path (Split-Path $KS) | Out-Null
-    Run "$JDK\bin\keytool.exe" @(
-        "-genkeypair", "-keystore", $KS, "-alias", "yakiquiz", "-keyalg", "RSA",
-        "-keysize", "2048", "-validity", "10000",
-        "-storepass", $KS_PASS, "-keypass", $KS_PASS,
-        "-dname", "CN=YakiQuiz Android, OU=Personal, O=YakiQuiz, L=Tokyo, C=JP"
-    ) "keytool"
-    Write-Host "  generated keystore"
-}
+if (-not (Test-Path $KS -PathType Leaf)) { throw 'Existing signing key required' }
 $outApk = Join-Path $DIST $APK_NAME
 if (Test-Path $outApk) { Remove-Item $outApk -Force }
 Run "$BT\apksigner.bat" @(
-    "sign", "--ks", $KS, "--ks-pass", "pass:$KS_PASS", "--key-pass", "pass:$KS_PASS",
+    "sign", "--ks", $KS, "--ks-pass", "env:YQ_KEYSTORE_PASS", "--key-pass", "env:YQ_KEYSTORE_PASS",
     "--v1-signing-enabled", "true", "--v2-signing-enabled", "true", "--v3-signing-enabled", "true",
     "--out", $outApk, "$BUILD\aligned.apk"
 ) "apksigner sign"

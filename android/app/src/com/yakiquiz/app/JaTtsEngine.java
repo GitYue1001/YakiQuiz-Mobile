@@ -1168,7 +1168,8 @@ public final class JaTtsEngine {
         // query with exactly one apostrophe at the nucleus (JaG2p.toAccentedAquesTalkKana).
         // 青 あお 1 → ア'オ, 青い あおい 2 → アオ'イ, 飴 あめ 0 → アメ', 橋 はし 2 → ハシ'.
         boolean kanaAccentApplied = false;
-        String accentedKana = (accent >= 0 && reading != null && !reading.trim().isEmpty())
+        boolean connected = !isKana && JaProsody.naturalQuery(text);
+        String accentedKana = (!connected && accent >= 0 && reading != null && !reading.trim().isEmpty())
                 ? JaG2p.toAccentedAquesTalkKana(reading, accent) : null;
         String aquesTalk = JaG2p.toAquesTalkKana(text);
         if (accentedKana != null) {
@@ -1192,6 +1193,10 @@ public final class JaTtsEngine {
             }
         } else {
             query = engine.createAudioQuery(text, style);
+        }
+        // Ask VOICEVOX to infer timing and F0 for the corrected phrase as one unit.
+        if (connected && JaProsody.repair(text, query.accentPhrases)) {
+            query.accentPhrases = engine.replaceMoraData(query.accentPhrases, style);
         }
         // The user's exact chosen rate — never overridden by any tuning below.
         query.speedScale = clampRate(rate);
@@ -1536,7 +1541,7 @@ public final class JaTtsEngine {
                                   int accent, String reading) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            String raw = text + "|" + rateBucket + "|" + (isKana ? "k" : "t")
+            String raw = (JaProsody.naturalQuery(text) ? "connected1|" : "") + text + "|" + rateBucket + "|" + (isKana ? "k" : "t")
                     + "|s" + style + "|a" + accent + "|" + (reading == null ? "" : reading);
             byte[] hash = digest.digest(raw.getBytes(StandardCharsets.UTF_8));
             StringBuilder hex = new StringBuilder(hash.length * 2);

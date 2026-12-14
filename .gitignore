@@ -31,3 +31,17 @@ __pycache__/
 .codex-tasks/
 .dsh-tasks/
 .zcode-tasks/
+
+# Local work, signing configuration and imported teaching resources
+.agents/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.jks.*
+*.local.ps1
+android/app/assets/atlas/
+ios/Resources/assets/atlas/
+Taizen-V4-illustrated.html
+atlas-source.json

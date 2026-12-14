@@ -2242,6 +2242,10 @@
   }
 
   function startSprint() {
+    if (YQ.Coach && YQ.Coach.quiet()) {
+      YQ.toast('安静学习中，改为平片假名配对');
+      return startPairs();
+    }
     teardown();
     ensureStyles();
     S = {
@@ -2793,7 +2797,7 @@
     return kanaPairs().map(function (p) { return p[script]; }).filter(Boolean);
   }
 
-  function buildChoices(answer, script, count) {
+  function buildChoices(answer, script, count, scope) {
     count = count || 4;
     var out = [answer];
     var used = {};
@@ -2802,13 +2806,13 @@
     (aid.confusables || []).forEach(function (c) {
       if (out.length >= count) return;
       var cc = confChar(c);
-      if (!cc || used[cc]) return;
+      if (!cc || used[cc] || (scope && scope.indexOf(cc) < 0)) return;
       if (scriptOf(cc) !== script) return;
       if (!KANA_ONLY.test(cc)) return;
       used[cc] = 1;
       out.push(cc);
     });
-    var pool = shuffle(scriptPool(script));
+    var pool = shuffle(scope || scriptPool(script));
     for (var i = 0; i < pool.length && out.length < count; i++) {
       var ch = pool[i];
       if (!ch || used[ch]) continue;
@@ -2818,7 +2822,11 @@
     return shuffle(out);
   }
 
-  function makeQuestion(pair, type, teach) {
+  function makeQuestion(pair, type, teach, scope) {
+    if (YQ.Coach && YQ.Coach.quiet()) {
+      if(type==='listen-hira')type='kata-to-hira';
+      if(type==='listen-kata')type='hira-to-kata';
+    }
     var answerChar, answerScript, autoChar, promptChar = '';
     if (type === 'listen-hira') {
       answerChar = pair.hira;
@@ -2839,7 +2847,8 @@
       autoChar = pair.kata;
       promptChar = pair.kata;
     }
-    var choices = buildChoices(answerChar, answerScript, 4);
+    var choices = buildChoices(answerChar, answerScript, 4,
+      scope && scope.map(function (p) { return p[answerScript]; }));
     return {
       pair: pair,
       type: type,
@@ -2952,6 +2961,27 @@
 
     function hiraM(pair) { return masteredOf(stats, pair.hira); }
     function kataM(pair) { return masteredOf(stats, pair.kata); }
+
+    // The course owns its row. Only free practice may fill a fixed-length deck
+    // from adjacent rows. Small っ is a pause, never an isolated audio prompt.
+    var row = YQ.campaignKanaRow && YQ.campaignKanaRow();
+    if (row) {
+      var scope = allPairs.filter(function (pair) {
+        return row.kind === 'yoon' ? /^[きしちにひみりぎじびぴ][ゃゅょ]$/.test(pair.hira)
+          : pair.hira.length === 1 && row.hira.indexOf(pair.hira) >= 0;
+      });
+      if (row.kind === 'yoon') {
+        // Teach the combinations used in this unit's word deck first.
+        scope = scope.filter(function (p) { return /^(しゃ|しゅ|しょ|ちゃ|ちゅ|ちょ|きゃ|きゅ|きょ)$/.test(p.hira); });
+      }
+      if (scope.length) {
+        scope.forEach(function (p) {
+          queue.push(makeQuestion(p, 'listen-hira', !hiraM(p) && !kataM(p), scope));
+        });
+        scope.forEach(function (p) { queue.push(makeQuestion(p, 'hira-to-kata', false, scope)); });
+        return queue;
+      }
+    }
 
     // First row that is not fully started in both scripts.
     var focusIdx = -1;
@@ -3169,6 +3199,11 @@
       nextTimer: null,
       timer: null
     };
+    if (YQ.Recall && S.queue.length>1) {
+      var review=YQ.Recall.plan({stage:'S0',excludeIds:S.queue.map(function(q){return 'k:'+q.answerChar;})});
+      if (review) S.queue.push({review:review,choices:review.options,answerIndex:review.answer,
+        answerChar:review.options[review.answer],autoChar:review.speak});
+    }
     if (!setRoot(quizShell('sync'), 'kdr-mode-sync')) return;
     if (!S.queue.length) {
       setHtml('kdr-stage', '<div class="kdr-empty">暂无假名数据，请先加载五十音表。</div>');
@@ -3224,6 +3259,7 @@
     S.pickedIndex = -1;
     var q = S.queue[index];
     if (!q) { finishQuiz(); return; }
+    if(YQ.stopSpeak)YQ.stopSpeak();
     S.current = q;
     if (S.mode === 'sync' && q.teach && !q.taught) {
       renderSyncTeach(q);
@@ -3233,7 +3269,7 @@
     }
     renderQuizStage();
     updateQuizHud();
-    autoSpeakText(q.autoChar);
+    if(!q.review)autoSpeakText(q.autoChar);
   }
 
   // One-line compact origin: drop the parenthetical evolution note and show
@@ -3344,7 +3380,10 @@
     var conversion = q.type === 'hira-to-kata' || q.type === 'kata-to-hira';
     var kind = TYPE_LABEL[q.type] || '听音选假名';
     var prompt;
-    if (conversion) {
+    if (q.review) {
+      kind='随课复习 · '+q.review.recall.type+' · 不影响通关';
+      prompt='<div class="kdr-showbox"><div class="kdr-show-char">'+esc(q.review.head)+'</div><div class="kdr-show-sub">'+esc(q.review.hint)+'</div><button class="kdr-audio-btn" data-act="kdReplay" aria-label="重听题目">'+speakerIcon()+'</button></div>';
+    } else if (conversion) {
       prompt = '<div class="kdr-showbox">' +
         '<div class="kdr-show-char">' + esc(q.promptChar) + '</div>' +
         '<div class="kdr-show-sub">' + esc(kind) + ' · 听发音再选择</div>' +
@@ -3370,7 +3409,10 @@
     }).join('');
 
     var feedback = '';
-    if (S.answered) {
+    if (S.answered && q.review) {
+      var right=S.pickedIndex===q.answerIndex;
+      feedback='<div id="kdr-feedback" class="kdr-feedback drill-feedback '+(right?'good':'bad')+'">'+(right?'✓ 回答正确':'再看一次')+' · '+esc(q.review.head)+' — '+esc(q.answerChar)+'</div>';
+    } else if (S.answered) {
       var picked = S.pickedIndex >= 0 ? q.choices[S.pickedIndex] : '';
       var ok = picked === q.answerChar;
       var aid = aidFor(q.answerChar);
@@ -3447,6 +3489,10 @@
     if (S.autoTimer) { clearTimeout(S.autoTimer); S.autoTimer = null; }
     S.answered = true;
     S.pickedIndex = index;
+    if (q.review) {
+      YQ.Recall.answer(q.review,ok);
+      renderQuizStage();updateQuizHud();scrollToFeedback();return;
+    }
     S.answeredCount++;
     if (ok) {
       S.correct++;
@@ -3460,6 +3506,7 @@
       addMissedQ(q);
     }
     recordResult(q.answerChar, ok);
+    if (YQ.Coach) YQ.Coach.record('k:'+q.answerChar,'kana',ok);
     recordStudy(ok);
     haptic(ok ? 12 : 18);
     renderQuizStage();
@@ -3567,7 +3614,7 @@
   }
 
   function quizResultHtml(mode) {
-    var total = S.queue.length || SESSION_LEN;
+    var total = S.answeredCount || SESSION_LEN;
     var accuracy = S.answeredCount ? Math.round((S.correct / S.answeredCount) * 100) : 0;
     var title = mode === 'sync' ? '⚡ 平片同步完成' : '🎯 薄弱专练完成';
     var missed = S.missed.map(function (m) {
@@ -3581,7 +3628,7 @@
         '<div class="kdr-hud-stat"><b>' + S.correct + '</b><span>答对</span></div>') +
       '<div class="kdr-wrap">' +
         '<div class="kdr-result">' +
-          '<div class="kdr-result-kicker">' + (mode === 'sync' ? 'DUAL-SCRIPT SYNC' : 'WEAK FOCUS') + ' // 12 Q' +
+          '<div class="kdr-result-kicker">' + (mode === 'sync' ? 'DUAL-SCRIPT SYNC' : 'WEAK FOCUS') + ' // '+total+' Q' +
             (S.inRetry ? ' · 错音回炉' : '') + '</div>' +
           '<div class="kdr-result-title">' + (mode === 'sync' ? '平片双线推进' : '薄弱点攻坚完成') + '</div>' +
           '<div class="kdr-result-score">' + S.correct + '<small> / ' + total + '</small></div>' +
@@ -3668,7 +3715,9 @@
     var opts = { user: true };
     if (slow) opts.rate = 0.72;
     if (el) opts.el = el;
-    sayKana(text, opts);
+    if(S.current && S.current.review && !S.current.review.isKana){
+      opts.isJa=true;opts.reading=S.current.review.reading;YQ.speak(text,opts);
+    } else sayKana(text, opts);
   }
 
   function nextFromDock() {

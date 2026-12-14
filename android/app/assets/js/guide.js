@@ -40,38 +40,10 @@
   // fallbacks. findTarget() tries each selector in order.
   var GUIDES = [
     {
-      id: 'home', code: '01', name: '今日任务',
-      steps: [
-        {
-          target: '.hm-status-bar',
-          title: '顶部状态条：阶段与连胜',
-          body: '左侧切换 S0–N1 学习阶段，右侧查看连续天数并调整每日目标。',
-          link: '联动：完成今日任务后连胜自动续上'
-        },
-        {
-          target: '.hm-path-track',
-          title: '按 01 → 02 → 03 走今日路径',
-          body: '路径条只标出当前这一步，完成上一项才会解锁下一项。',
-          link: '联动：每完成一步自动点亮下一节点'
-        },
-        {
-          target: '.hm-main-cta',
-          title: '拇指区的唯一主按钮',
-          body: '点一下直接进入当前任务或继续上次进度，单手也能轻松开练。',
-          link: '提示：主按钮始终停在下半屏拇指区'
-        },
-        {
-          target: '#thumb-nav',
-          title: '底部四栏随时切换',
-          body: '今日、五十音、词库与复习四栏常驻底部，一按即达。',
-          link: '提示：进入答题等沉浸页时底栏会自动隐藏'
-        },
-        {
-          target: '#tb-menu, [data-act="openDrawer"], .tb-menu, [data-act="toggleDrawer"]',
-          title: '左上角 ≡ 打开全部功能',
-          body: '汉字、系统课、错题本与设置都收在左上角菜单里，点一下即可展开。',
-          link: '提示：菜单只在左上角，不再占用底部导航'
-        }
+      id: 'home', code: '01', name: '今日任务', steps: [
+        {target:'.op-hero, .op-form', title:'当前任务',body:'先选起点和学习目标，以后直接接着上次的进度学。',link:'点阶段名称可以换级。'},
+        {target:'.op-rail, .op-main',title:'学习路线',body:'高亮步骤是当前任务。复习会穿插在学习中，不补练也能继续。',link:'点完整路线查看各单元。'},
+        {target:'#thumb-nav',title:'四个入口',body:'学习接主线，探索找工具，成长看表现，我的调整计划和存档。',link:'探索中点星标，可以固定常用工具。'}
       ]
     },
     {
@@ -897,7 +869,7 @@
   function maybeAutoShow(routeName) {
     if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
     var id = guideIdForRoute(routeName);
-    if (!id || !AUTO_HUB[id] || isGuideDone(id)) return;
+    if (routeName === '/home' || !id || !AUTO_HUB[id] || isGuideDone(id)) return;
     autoTimer = setTimeout(function () {
       autoTimer = null;
       if (activeGuide) return;

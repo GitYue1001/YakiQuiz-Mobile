@@ -77,6 +77,7 @@
   /* ------------------------------------------------------------------ */
 
   function isEnabled() {
+    if (global.YQ && global.YQ.Coach && global.YQ.Coach.quiet()) return false;
     if (memoryEnabled !== null) return memoryEnabled;
     try {
       var raw = global.localStorage ? global.localStorage.getItem(STORAGE_KEY) : null;

@@ -22,3 +22,7 @@
 - **应用图标（`や` 矢量图）** 与 **5 帧像素喇叭播放动画** 为作者本人原创手绘。
 - **界面视觉规范** 致敬了鹰角网络（Hypergryph）官网的极简工业终端风格（直角网格、克制高对比配色、清晰信息层级），本项目与鹰角网络及原作者均无任何官方隶属关系。
 - **制作辅助工具**：使用 **Google Antigravity（Gemini）** 协助完成了跨端架构设计、原声 TTS 桥接调试、前端交互重构与自动化回归测试，并借助 **GitHub Actions（`macos-26` / Xcode 26）** 完成 iOS 端全自动云端编译。
+
+## 言の庭 · 日语交互式学习大典 V4（预览批次）
+
+来源：[nangongyuyou / nihongo-study-atlas](https://github.com/nangongyuyou/nihongo-study-atlas/releases/tag/v4.0.0-preview)。经项目方确认可在授权范围内内置；非全库再许可。课程、词条、练习及插图保留各作者及原辞书、教材权利；条目来源见资料卡。原始 HTML SHA-256: `ec12ba6c818af8836b9e71b0f4b44a595608ba13c0177a559fff4c7541d2790f`。内置语音选用合成片段 VOICEVOX:四国めたん，未复制第三方真人录音、字体或运行脚本。分发前请核对授权范围与第三方署名要求。

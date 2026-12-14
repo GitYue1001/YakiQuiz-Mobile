@@ -13,6 +13,10 @@
       reviewCount: 10,
       randomCount: 10,
       autoSpeak: true,
+      showPitch: true,
+      // Furigana is on by default; the toggle also mirrors to its own key so
+      // it can be applied before the first render.
+      showFurigana: true,
       // Natural, fluent speech by default (1.0×). The instant-speed pill snaps
       // any legacy value onto RATE_STEPS on boot and on every tap.
       rate: 1.0,
@@ -28,7 +32,7 @@
       // offline VOICEVOX speaker id. Both are mirrored to their own storage
       // keys so a legacy save can never silently drop them. v4.2 defaults to
       // VOICEVOX Nemo 女声1 (10005, n0.vvm) — a crisp neutral announcer.
-      skin: 'washi',
+      skin: 'tactical',
       voiceStyle: 10005
     },
     stats: { days: {}, streak: 0, last: '', answered: 0, correct: 0 },
@@ -92,27 +96,38 @@
   function save(immediate) {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     var write = function () {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* quota */ }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (e) { return false; }
     };
-    if (immediate) write(); else saveTimer = setTimeout(write, 120);
+    if (immediate) return write();
+    saveTimer = setTimeout(write, 120);
   }
 
   // 原地重置，保持 state 引用不变（各模块都持有同一个对象引用）
   function reset() {
+    if (global.YQ && global.YQ.Recall) global.YQ.Recall.reset();
+    if (global.YQ && global.YQ.Knowledge) global.YQ.Knowledge.reset();
+    if (global.YQ && global.YQ.Coach) global.YQ.Coach.reset();
     var fresh = clone(DEFAULTS);
     Object.keys(state).forEach(function (k) { delete state[k]; });
     Object.keys(fresh).forEach(function (k) { state[k] = fresh[k]; });
     state.settings.fontSize = normalizeFz(state.settings.fontSize);
-    state.settings.skin = 'washi';
+    state.settings.skin = 'tactical';
     state.settings.voiceStyle = 10005;
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(fzKey);
       localStorage.removeItem(skinKey);
       localStorage.removeItem(voiceKey);
+      // Reset restores the default (ON), so keep the mirror key in sync instead
+      // of deleting it and relying on the absent-key default at next boot.
+      localStorage.setItem(furiganaKey, '1');
     } catch (e) {}
     setTheme('system');
     applyVoiceStyle();
+    applyFurigana();
   }
 
   // ---------- utilities ----------
@@ -167,6 +182,114 @@
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
+  // ---------- furigana ----------
+  // YQ_FURIGANA ships in data/furigana.js and is loaded before this file, so
+  // the very first ruby() call already owns the full dictionary. The toggle is
+  // mirrored to its own key and painted on <html> before the first render.
+  var furiganaKey = 'yq_show_furigana';
+  var FURI_KANJI_RE = /[\u4E00-\u9FFF\u3005]/;
+  var FURI_HIRA_RE = /^[\u3041-\u3096]$/;
+
+  function getShowFurigana() {
+    return state.settings.showFurigana !== false;
+  }
+
+  function applyFurigana() {
+    var on = getShowFurigana();
+    try {
+      var root = document.documentElement;
+      if (root && root.classList) root.classList.toggle('no-furigana', !on);
+    } catch (e) {}
+    return on;
+  }
+
+  function normalizeFuriToggle(value) {
+    if (value === false || value === 0 || value === '0' || value === 'off' || value === 'false') return false;
+    if (value === true || value === 1 || value === '1' || value === 'on' || value === 'true') return true;
+    return null;
+  }
+
+  function setShowFurigana(on) {
+    var value = normalizeFuriToggle(on);
+    if (value == null) value = true;
+    state.settings.showFurigana = value;
+    try { localStorage.setItem(furiganaKey, value ? '1' : '0'); } catch (e) {}
+    save(true);
+    applyFurigana();
+    return value;
+  }
+
+  // Ruby is attached to the kanji core only: shared leading / trailing
+  // hiragana (お母さん / 食べる / 大きい) stays outside the <ruby> element.
+  function rubyWord(surface, reading) {
+    var word = String(surface == null ? '' : surface);
+    var kana = String(reading == null ? '' : reading);
+    if (!word || !kana || !FURI_KANJI_RE.test(word)) return esc(word);
+    var lead = 0;
+    while (lead < word.length && lead < kana.length) {
+      var wc = word.charAt(lead);
+      if (wc !== kana.charAt(lead) || !FURI_HIRA_RE.test(wc)) break;
+      lead++;
+    }
+    var trail = 0;
+    while (trail < word.length - lead && trail < kana.length - lead) {
+      var tc = word.charAt(word.length - 1 - trail);
+      if (tc !== kana.charAt(kana.length - 1 - trail) || !FURI_HIRA_RE.test(tc)) break;
+      trail++;
+    }
+    var core = word.slice(lead, word.length - trail);
+    var coreReading = kana.slice(lead, kana.length - trail);
+    if (!core || !coreReading || !FURI_KANJI_RE.test(core)) return esc(word);
+    return esc(word.slice(0, lead)) +
+      '<ruby>' + esc(core) + '<rt>' + esc(coreReading) + '</rt></ruby>' +
+      esc(word.slice(word.length - trail));
+  }
+
+  // Greedy longest match from each index: 8 → 1 characters. Only entries that
+  // contain at least one kanji are eligible, so kana-only grammar fragments are
+  // never dressed up as furigana.
+  function ruby(text) {
+    var value = String(text == null ? '' : text);
+    if (!value) return esc(value);
+    if (value.indexOf('<ruby>') >= 0) return value;
+    if (!FURI_KANJI_RE.test(value)) return esc(value);
+    var dict = global.YQ_FURIGANA;
+    var out = '';
+    var i = 0;
+    var len = value.length;
+    while (i < len) {
+      var matched = '';
+      var matchedReading = '';
+      if (dict) {
+        var max = len - i;
+        if (max > 8) max = 8;
+        for (var n = max; n >= 1; n--) {
+          var sub = value.substr(i, n);
+          var reading = dict[sub];
+          if (reading != null && reading !== '' && FURI_KANJI_RE.test(sub)) {
+            matched = sub;
+            matchedReading = String(reading);
+            break;
+          }
+        }
+      }
+      if (matched) {
+        out += rubyWord(matched, matchedReading);
+        i += matched.length;
+      } else {
+        out += esc(value.charAt(i));
+        i++;
+      }
+    }
+    return out;
+  }
+
+  function stripRuby(text) {
+    return String(text == null ? '' : text)
+      .replace(/<rt[^>]*>[\s\S]*?<\/rt>/gi, '')
+      .replace(/<[^>]+>/g, '');
+  }
+
   // ---------- toast ----------
   var toastEl = null, toastTimer = null;
   function toast(msg, ms) {
@@ -180,6 +303,7 @@
 
   // ---------- sheet ----------
   var sheetOpen = false;
+  var onSheetDismiss = null;
   function sheet(html, opts) {
     opts = opts || {};
     var mask = $('#sheet-mask'), box = $('#sheet');
@@ -188,6 +312,7 @@
     box.classList.toggle('tall', !!opts.tall);
     mask.classList.add('open');
     sheetOpen = true;
+    onSheetDismiss = opts.onDismiss || null;
     mask.onclick = function (e) { if (e.target === mask) closeSheet(); };
     var first = box.querySelector('[data-autofocus]');
     if (first && first.focus) { try { first.focus(); } catch (err) {} }
@@ -198,6 +323,9 @@
     var mask = $('#sheet-mask');
     if (mask) mask.classList.remove('open');
     sheetOpen = false;
+    var resume = onSheetDismiss;
+    onSheetDismiss = null;
+    if (resume) resume();
   }
 
   // ---------- confirm ----------
@@ -444,8 +572,18 @@
     if (storedSkin) state.settings.skin = normalizeSkin(storedSkin);
     var storedVoice = localStorage.getItem(voiceKey);
     state.settings.voiceStyle = normalizeVoice(storedVoice != null ? storedVoice : state.settings.voiceStyle);
+    // Furigana has its own key: absent means ON, so a fresh install never has
+    // to round-trip through the settings JSON before the first render.
+    var storedFurigana = localStorage.getItem(furiganaKey);
+    if (storedFurigana == null) {
+      state.settings.showFurigana = true;
+      try { localStorage.setItem(furiganaKey, '1'); } catch (eFuri) {}
+    } else {
+      state.settings.showFurigana = storedFurigana !== '0';
+    }
     if (bridge && bridge.isSystemDark) systemDark = !!bridge.isSystemDark();
   } catch (e) {}
+  applyFurigana();
   // Mirror the saved choice onto <html data-fz> BEFORE anything renders, so a
   // cold boot and the drawer agree on the active A- / A / A+ cell.
   try { document.documentElement.setAttribute('data-fz', normalizeFz(state.settings.fontSize)); } catch (e3) {}
@@ -1101,17 +1239,29 @@
     }
     if (opts) {
       add(opts.el);
+      // A speaker button often wraps the svg; add both so the pulse lands on
+      // the tapped button AND its icon.
+      if (opts.el && opts.el.querySelectorAll) {
+        Array.prototype.slice.call(opts.el.querySelectorAll('.px-spk')).forEach(add);
+      }
       if (opts.els && opts.els.nodeType === 1) add(opts.els);
       else if (opts.els) Array.prototype.slice.call(opts.els).forEach(add);
     }
     return els;
   }
 
+  function paintSpeaking(el, on) {
+    if (!el || !el.classList) return;
+    if (on) el.classList.add('speaking');
+    else el.classList.remove('speaking');
+  }
+
   function markSpeaking(els, on) {
     (els || []).forEach(function (el) {
-      if (!el || !el.classList) return;
-      if (on) el.classList.add('speaking');
-      else el.classList.remove('speaking');
+      paintSpeaking(el, on);
+      if (!el || !el.querySelectorAll) return;
+      var icons = el.querySelectorAll('.px-spk');
+      for (var i = 0; i < icons.length; i++) paintSpeaking(icons[i], on);
     });
   }
 
@@ -1167,6 +1317,14 @@
     markSpeaking(activeElements, false);
     activeElement = null;
     activeElements = [];
+    // Defensive sweep: a node replaced by a re-render can otherwise leave the
+    // pulse stuck on while another speaker starts.
+    try {
+      var stray = document.querySelectorAll('.speaking');
+      for (var i = 0; i < stray.length; i++) {
+        if (stray[i] && stray[i].classList) stray[i].classList.remove('speaking');
+      }
+    } catch (e) {}
   }
 
   function stopSpeak() {
@@ -1200,9 +1358,19 @@
     onNativeTtsDone(id, false);
   }
 
+  // Only output is normalized. A topic marker is not the independent は tile.
+  function topicReading(text) {
+    return String(text||'')
+      .replace(/(^|[。！？「、\s])(わたし|ワタシ|私)([ \t　]*)は(?=$|[\s。、！？」「ぁ-んァ-ヺ一-龯])/g,'$1わたし$3わ')
+      .replace(/(^|[\s、。！？「『（・,!?])(こんにち|こんばん)は(?=$|[\s、。！？」「』）・,!?ー〜～ァ-ヺ])/g,'$1$2わ');
+  }
   function startUtterance(text, opts) {
     opts = opts || {};
     return new Promise(function (resolve) {
+      if(!opts.isKana && !bridge){
+        text=topicReading(text);
+        if(text==='今日は' && opts.reading==='こんにちは')text='こんにちわ';
+      }
       var id = 'ja-' + (++nextUtterance);
       if (kara.el) kara.id = id;
       var rate = opts.rate || normalizeRate(state.settings.rate);
@@ -1218,13 +1386,13 @@
           if (bridge && typeof bridge.speakJaWithAccent === 'function') {
             bridge.speakJaWithAccent(text, rate, !!opts.isKana, id,
               (typeof opts.accent === 'number' ? opts.accent : -1),
-              String(opts.accentReading || opts.reading || ''));
+              opts.isKana ? String(opts.accentReading || opts.reading || '') : topicReading(opts.accentReading || opts.reading || ''));
           } else if (bridge && bridge.speakJa) {
             bridge.speakJa(text, rate, !!opts.isKana, id);
           } else if (!bridge && global.speechSynthesis) {
             var voices = global.speechSynthesis.getVoices();
             var voice = voices.find(function (v) { return /^ja(?:-|_|\b)/i.test(v.lang); });
-            if (!voice) return failUtterance(id);
+            if (!voice) { if(opts.user)toast('浏览器未检测到日语语音，请安装日语语音包。安卓端使用内置语音。',3500); return failUtterance(id); }
             var utterance = new SpeechSynthesisUtterance(text);
             utterance.voice = voice;
             utterance.lang = 'ja-JP';
@@ -1237,7 +1405,7 @@
       }
 
       // An isolated kana / yoon syllable hits the cached studio clip first.
-      var kanaClip = lookupKanaAudio(text);
+      var kanaClip = opts.isKana && lookupKanaAudio(text);
       var audio = kanaClip ? kanaAudioFor(kanaClip) : null;
       if (audio) {
         var fellBack = false;
@@ -1391,20 +1559,58 @@
     kara.id = '';
   }
 
+  function karaIsBox(el) {
+    if (!el || el.nodeType !== 1 || !el.classList) return false;
+    if (el.classList.contains('kara-box')) return true;
+    return !!(el.getAttribute && el.getAttribute('data-kara') != null);
+  }
+
+  function karaOwnsMo(el) {
+    return !!(el && el.nodeType === 1 && el.querySelector && el.querySelector('.mo'));
+  }
+
+  // Resolve the karaoke box for THIS utterance only. Never scan the document:
+  // an unrelated example sentence must not animate when a different speaker is
+  // tapped. A box is eligible only when it belongs to the tapped card.
   function karaResolveEl(opts) {
-    var el = opts && opts.karaokeEl;
-    if (typeof el === 'string') {
-      try { el = document.querySelector(el); } catch (e) { el = null; }
+    opts = opts || {};
+    var explicit = opts.karaEl || opts.karaokeEl;
+    if (typeof explicit === 'string') {
+      try {
+        if (explicit.charAt(0) === '#') explicit = document.getElementById(explicit.slice(1));
+        else explicit = document.querySelector(explicit);
+      } catch (e) { explicit = null; }
     }
-    if (!el && opts && opts.el && opts.el.closest) {
-      el = opts.el.closest('.kara-box, [data-kara]');
-      // Some cards place the speak button beside the lyrics box rather than
-      // inside it; check the immediate wrapper as a last convenience.
-      if (!el && opts.el.parentNode && opts.el.parentNode.querySelector) {
-        el = opts.el.parentNode.querySelector('.kara-box, [data-kara]');
+    if (explicit && explicit.nodeType === 1 && (karaIsBox(explicit) || karaOwnsMo(explicit))) return explicit;
+
+    var el = opts.el;
+    if (!el || el.nodeType !== 1) return null;
+    if (karaIsBox(el) || karaOwnsMo(el)) return el;
+
+    var container = null;
+    if (el.closest) {
+      try {
+        container = el.closest('.ex-row, .example, .ex-card, .word-ex, .wd-example, .kara-wrap, .lesson-ex, .q-ex');
+      } catch (e2) { container = null; }
+    }
+    if (!container) return null;
+
+    // Walk the ancestor chain inside that one card and accept only a karaoke
+    // box that is a sibling (or the parent) of the tapped element.
+    var node = el;
+    while (node && node.nodeType === 1 && node !== container) {
+      var parent = node.parentNode;
+      if (!parent || parent.nodeType !== 1) break;
+      var kids = parent.children || [];
+      for (var i = 0; i < kids.length; i++) {
+        var sib = kids[i];
+        if (!sib || sib === node || sib.nodeType !== 1) continue;
+        if (karaIsBox(sib) && karaOwnsMo(sib)) return sib;
       }
+      if (karaIsBox(parent) && karaOwnsMo(parent)) return parent;
+      node = parent;
     }
-    return el && el.nodeType === 1 ? el : null;
+    return null;
   }
 
   function karaPrepare(el, spans) {
@@ -1430,15 +1636,6 @@
     var spans = el.querySelectorAll ? el.querySelectorAll('.mo') : [];
     if (!spans.length) return;
     karaPrepare(el, Array.prototype.slice.call(spans));
-  }
-
-  function karaDiscover() {
-    var list = document.querySelectorAll('.kara-box, [data-kara]');
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i].getBoundingClientRect();
-      if (r.width > 8 && r.height > 8 && list[i].querySelector('.mo')) return list[i];
-    }
-    return null;
   }
 
   function karaTimings(list) {
@@ -1577,19 +1774,15 @@
     if (targetId && pending && pending.id && targetId !== pending.id) return;
     if (targetId && kara.id && targetId !== kara.id) return;
 
-    if (!kara.el || !document.body.contains(kara.el)) {
-      var found = karaDiscover();
-      if (!found) return;
-      var spans = found.querySelectorAll('.mo');
-      if (!spans.length) return;
-      karaPrepare(found, Array.prototype.slice.call(spans));
-    } else {
-      // A live re-render may have replaced the spans while the container
-      // itself stayed mounted; always re-query before painting.
-      var live = kara.el.querySelectorAll('.mo');
-      if (live.length) kara.spans = Array.prototype.slice.call(live);
-    }
-    if (!kara.el) return;
+    // Karaoke is opt-in per utterance: karaStart(opts) must have resolved a
+    // box for THIS speak call. Never discover one globally here, or an
+    // unrelated example sentence would animate for a word / kana speaker.
+    if (!kara.el || !document.body.contains(kara.el)) return;
+    // A live re-render may have replaced the spans while the container itself
+    // stayed mounted; always re-query before painting.
+    var live = kara.el.querySelectorAll('.mo');
+    if (!live.length) return;
+    kara.spans = Array.prototype.slice.call(live);
     karaCancelFrame();
     kara.native = true;
     kara.finished = false;
@@ -1645,6 +1838,10 @@
   function cleanSpeechText(text, opts) {
     opts = opts || {};
     var value = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    // Ruby markup can arrive from rendered example cards. Drop the <rt>
+    // reading first, then every remaining tag, so the engine never speaks a
+    // word twice (食<rt>た</rt>べる → 食べる).
+    value = value.replace(/<rt[^>]*>[\s\S]*?<\/rt>/gi, '').replace(/<[^>]+>/g, '');
     if (!value) return '';
     // Two passes so chains such as 日本(にほん)語(ご) collapse completely.
     for (var pass = 0; pass < 2; pass++) {
@@ -1675,6 +1872,10 @@
   }
 
   async function speakQueue(runs, opts) {
+    if(global.YQ && global.YQ.Coach && global.YQ.Coach.quiet()) {
+      if (opts && opts.user) toast('安静学习中，可在学习页开启声音');
+      return;
+    }
     opts = opts || {};
     var spoken = (runs || []).map(function (run) {
       return String(run == null ? '' : run).trim();
@@ -1748,7 +1949,7 @@
     // Re-index only when the table actually changes (e.g. late load); every
     // subsequent lookup is a plain O(1) map read.
     if (pitchIndex && pitchIndexCount === len) return pitchIndex;
-    var pairMap = Object.create(null);
+    var pairMap = Object.create(null), ambiguous = Object.create(null);
     var wordMap = Object.create(null);
     var readMap = Object.create(null);
     var agg = Object.create(null);
@@ -1763,7 +1964,11 @@
         var ac = item.ac;
         if (typeof ac !== 'number' || !(ac >= 0)) continue;
         ac = Math.floor(ac);
-        if (r) pairMap[w + '|' + r] = ac;
+        if (r) {
+          var pair = w + '|' + r;
+          if (pairMap[pair] != null && pairMap[pair] !== ac) ambiguous[pair] = true;
+          pairMap[pair] = ac;
+        }
         var rec = agg[w];
         if (!rec) agg[w] = { first: ac, uniform: true, kanji: KANJI_RE.test(w) };
         else if (rec.first !== ac) rec.uniform = false;
@@ -1774,7 +1979,7 @@
         if (rec2.uniform || rec2.kanji) wordMap[ws[j]] = rec2.first;
       }
     }
-    pitchIndex = { pairMap: pairMap, wordMap: wordMap, readMap: readMap };
+    pitchIndex = { ambiguous: ambiguous, pairMap: pairMap, wordMap: wordMap, readMap: readMap };
     pitchIndexCount = len;
     return pitchIndex;
   }
@@ -1825,6 +2030,7 @@
   function speak(text, opts) {
     opts = opts || {};
     var raw = String(text == null ? '' : text);
+    if(/^watashi\s*(?:wa|ha)$/i.test(raw.trim()))raw='私は';
     var reading = usableReading(raw, opts);
     var value = raw;
     var kanaOnly = false;
@@ -1939,7 +2145,7 @@
   var internalNav = false;
   // The three bottom tabs are roots, never stack entries. `/home` is the single
   // floor below everything: no route may sit underneath it.
-  var ROOT_TABS = { '/home': 1, '/lookup': 1, '/review': 1 };
+  var ROOT_TABS = { '/home': 1, '/explore': 1, '/growth': 1, '/me': 1 };
 
   // Routing always matches on the path only; `?query` stays in location.hash
   // for the screen handler to consume (flick lesson, drill mode, celebrate=1).
@@ -1957,7 +2163,7 @@
       return;
     }
     if (ROOT_TABS[base]) {
-      // Lookup / Review are sibling tabs directly above Home. No matter how
+      // Other root tabs are siblings directly above Home. No matter how
       // often the user flips tabs, the stack stays exactly two deep.
       navStack = ['/home', base];
       return;
@@ -2230,6 +2436,18 @@
   action('setRate', function (el) { setRate(parseFloat(el.getAttribute('data-v'))); });
   action('toggleChunkSpeak', function () { toggleChunkSpeak(); });
   action('toggleSfxQuick', function () { toggleSfxQuick(); });
+  action('toggleFurigana', function () { return setShowFurigana(!getShowFurigana()); });
+  action('setFurigana', function (el) {
+    var owner = el;
+    if (owner && typeof owner.closest === 'function') {
+      owner = owner.closest('[data-act="setFurigana"]') || owner;
+    }
+    var raw = owner && owner.getAttribute
+      ? (owner.getAttribute('data-v') || owner.getAttribute('data-on'))
+      : null;
+    if (raw == null) return setShowFurigana(!getShowFurigana());
+    return setShowFurigana(raw);
+  });
 
   // Skin + voice pickers can be tapped on an inner <b>/<span>, so always
   // resolve the owning control before reading its data attribute.
@@ -2315,7 +2533,10 @@
   var drawerOpen = false;
 
   var CRUMB_MAP = {
-    '/home':          '今日',
+    '/home':          '学习',
+    '/explore':       '探索',
+    '/atlas':         '言の庭 · 图解语法',
+    '/growth':        '成长',
     '/roadmap':       '路线图',
     '/stats':         '学习进度',
     '/daily':         '每日学习',
@@ -2645,7 +2866,7 @@
       })());
       var isHome = cur === '/home';
       // ≡ is the single menu entrance on every screen; the bottom bar now
-      // carries only the three study tabs (闯关 / 查表 / 复习); deep sub-pages
+      // carries the four roots (学习 / 探索 / 成长 / 我的); deep sub-pages
       // keep their own ← back button inside the page. Font size and 断句 /
       // 音效 live in the ≡ quick bar (and /settings), so the right side keeps
       // at most one quiet page-guide entry.
@@ -2664,34 +2885,19 @@
     }
     var tnav = $('#thumb-nav');
     if (tnav) {
-      var due = 0;
-      try {
-        if (global.YQ_SRS && typeof global.YQ_SRS.getSummary === 'function') {
-          due = global.YQ_SRS.getSummary().dueCount || 0;
-        }
-      } catch (e) {}
-      var reviewBadge = due > 0 ? String(due) : '';
-      // 查表 is the whole reference wing: kana, words, kanji and the lookup
-      // dictionary all keep this second tab lit.
-      var lookupOn = cur === '/lookup' || cur === '/learn' || cur === '/learn/kana' ||
-        cur === '/learn/words' || cur === '/kanji' || cur === '/learn/kanji';
-      tnav.innerHTML =
-        '<button type="button" class="tn-btn' + (cur === '/home' || cur === '/daily' ? ' on' : '') + '" data-act="goto" data-to="/home">' +
-          '<span class="tn-code">01</span>' +
-          '<b class="tn-label">闯关</b>' +
-        '</button>' +
-        '<button type="button" class="tn-btn' + (lookupOn ? ' on' : '') + '" data-act="goto" data-to="/lookup">' +
-          '<span class="tn-code">02</span>' +
-          '<b class="tn-label">查表</b>' +
-        '</button>' +
-        '<button type="button" class="tn-btn' + (cur === '/review' ? ' on' : '') + '" data-act="goto" data-to="/review">' +
-          (reviewBadge ? '<i class="tn-badge on">' + esc(reviewBadge) + '</i>' : '') +
-          '<span class="tn-code">03</span>' +
-          '<b class="tn-label">复习</b>' +
-        '</button>';
-      // Exactly three ultra-clean tabs: 闯关 / 查表 / 复习. Pin the grid inline
-      // so the legacy 4/5-column app.css template can never squeeze the labels.
-      tnav.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+      var tab = /^\/(me|settings|guides|about)/.test(cur)?3:/^\/(growth|stats)/.test(cur)?2:
+        /^\/(home|roadmap|lesson\/|daily)/.test(cur)?0:1;
+      var icons=[
+        'M3 5Q8 3 12 6Q16 3 21 5V20Q16 18 12 21Q8 18 3 20ZM12 6V21',
+        'M12 2a10 10 0 1 0 .01 0ZM16.5 7.5L14 14 7.5 16.5 10 10Z',
+        'M3 20H21M5 16V12M12 16V8M19 16V4',
+        'M12 3a4 4 0 1 0 .01 0ZM4 21V19C4 12 20 12 20 19V21Z'
+      ];
+      tnav.innerHTML=['学习','探索','成长','我的'].map(function(label,i){
+        return '<button type="button" class="tn-btn'+(tab===i?' on':'')+'" data-act="goto" data-to="'+
+          ['/home','/explore','/growth','/me'][i]+'"'+(tab===i?' aria-current="page"':'')+'><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg><b class="tn-label">'+label+'</b></button>';
+      }).join('');
+      tnav.style.gridTemplateColumns='repeat(4,minmax(0,1fr))';
     }
     if (drawerOpen) renderDrawer();
   }
@@ -2874,7 +3080,7 @@
       return false; // MainActivity.onBackPressed() finishes to the desktop
     }
     if (ROOT_TABS[cur]) {
-      go('/home', true); // one back: Lookup/Review -> Home
+      go('/home', true); // one back: tab -> Home
       return true;
     }
     back('/home'); // sub-page: one step up (or Home), never tab ping-pong
@@ -2946,7 +3152,17 @@
     normalizeVoiceStyle: normalizeVoice,
     previewVoiceStyle: previewVoiceStyle,
     lookupPitchAccent: lookupPitchAccent,
+    exactPitch: function (w, r) {
+      var idx = getPitchIndex(), key = w + '|' + r;
+      return idx.ambiguous[key] ? null : idx.pairMap[key];
+    },
     cleanSpeechText: cleanSpeechText,
+    topicReading: topicReading,
+    ruby: ruby,
+    rubyWord: rubyWord,
+    stripRuby: stripRuby,
+    getShowFurigana: getShowFurigana,
+    setShowFurigana: setShowFurigana,
     // Instant speed pill (0.7× / 0.85× / 1.0× / 1.2×) + 断句模式.
     RATE_STEPS: RATE_STEPS,
     rateLabel: rateLabel,

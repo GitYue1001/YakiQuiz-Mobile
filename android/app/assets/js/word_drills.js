@@ -622,7 +622,10 @@
     var result = null;
     if (resolved && resolved.engine && typeof resolved.engine.rate === 'function') {
       try {
-        result = resolved.engine.rate(resolved.key, value, {
+        // A first-try tile success is recognition, not evidence of long-term recall.
+        var prior = resolved.engine.getCard && resolved.engine.getCard(resolved.key);
+        var firstCourseWin = session && session.preset && value === 4 && (!prior || !prior.reps);
+        result = resolved.engine.rate(resolved.key, firstCourseWin ? 3 : value, {
           type: resolved.type,
           w: word.w,
           r: word.r || '',
@@ -633,6 +636,9 @@
       } catch (e) {
         result = null;
       }
+    }
+    if (result && session && session.preset && YQ.wordRecallContext && /^s0-/.test(YQ.wordRecallContext())) {
+      YQ.Recall.starterWord(resolved.key);
     }
     if (value >= 3) markLearned(word);
     return result;
@@ -859,6 +865,12 @@
   function makeDecoyMoras(word, target, pool) {
     var out = [];
     var seen = Object.create(null);
+    if (session && session.preset) {
+      session.words.forEach(function (v) {
+        splitMoras(v.r || v.w).forEach(function (m) { addMoraCandidate(out, seen, target, m); });
+      });
+      return out.slice(0,4);
+    }
     var joined = target.join('');
     var katakana = /[\u30A1-\u30FA]/.test(joined) && !/[\u3041-\u3096]/.test(joined);
     function add(value) { addMoraCandidate(out, seen, target, value); }
@@ -927,7 +939,8 @@
       gradeResult: null,
       flickValue: '',
       flickTarget: '',
-      flickPending: false
+      flickPending: false,
+      usedAudioHint: false
     };
   }
 
@@ -954,7 +967,6 @@
   var UID = 0;
   var session = null;
   var pendingDrill = null;
-  var suppressClickUntil = 0;
   var lastNavigation = { path: '', at: 0 };
 
   function normalizePreset(preset, mode) {
@@ -982,8 +994,7 @@
     // filtered out we fall back to the library and the bar returns.
     var preset = !!(presetWords && presetWords.length);
     var words = preset ? normalizePreset(presetWords, mode) : [];
-    if (!words.length) {
-      preset = false;
+    if (!words.length && !preset) {
       words = mode === 'quick'
         ? composeWords(level, 15, 1, 99)
         : composeWords(level, 12, 2, 8);
@@ -1018,7 +1029,14 @@
     if (mode === 'quick') {
       s.quick = {
         results: { easy: [], hard: [], again: [] },
-        flipped: false,
+        wordKey: '',
+        step: 'meaning',
+        choices: [],
+        picked: '',
+        badIndex: -1,
+        spell: null,
+        spellDone: '',
+        spellResult: null,
         busy: false,
         cardShownAt: Date.now()
       };
@@ -1077,7 +1095,14 @@
     session.spokenKey = '';
     session.stillMissed = [];
     if (session.mode === 'quick' && session.quick) {
-      session.quick.flipped = false;
+      session.quick.wordKey = '';
+      session.quick.step = 'meaning';
+      session.quick.choices = [];
+      session.quick.picked = '';
+      session.quick.badIndex = -1;
+      session.quick.spell = null;
+      session.quick.spellDone = '';
+      session.quick.spellResult = null;
       session.quick.busy = false;
       session.quick.cardShownAt = Date.now();
     }
@@ -1209,7 +1234,6 @@
     '.wd-prompt-main{flex:1;min-width:0;}',
     '.wd-prompt-kicker{font-family:var(--font-mono);font-size:calc(9px * var(--fz, 1));font-weight:700;letter-spacing:.14em;color:var(--ink3);text-transform:uppercase;}',
     '.wd-prompt-word{margin-top:3px;font-family:var(--font-jp);font-size:calc(27px * var(--fz, 1));font-weight:700;line-height:1.15;color:var(--ink);word-break:break-all;letter-spacing:.01em;}',
-    '.wd-prompt-meaning{margin-top:5px;font-size:calc(14px * var(--fz, 1));line-height:1.55;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}',
     '.wd-mora-count{margin-top:5px;font-family:var(--font-mono);font-size:calc(10.5px * var(--fz, 1));letter-spacing:.04em;color:var(--ink2);}',
     '.tile-slot.bad{border-color:var(--red);background:var(--red-bg);color:var(--red);}',
     '.tile-slot.good{border-color:var(--green);background:var(--green-bg);color:var(--green);}',
@@ -1305,8 +1329,49 @@
     '.wd-empty h2{margin:8px 0 4px;font-size:calc(18px * var(--fz, 1));font-weight:800;color:var(--ink);}',
     '.wd-empty p{margin:0 auto;max-width:290px;font-size:calc(13px * var(--fz, 1));line-height:1.7;color:var(--ink2);}',
     '.wd-empty .wd-summary-actions{margin-top:15px;}',
+    /* ---- 看义默写 / 听音辨义 redesign ---- */
+    '.wd-prompt-recall{align-items:flex-start;}',
+    '.wd-meaning-hero{margin-top:4px;font-family:var(--font-sans);font-size:calc(23px * var(--fz, 1));font-weight:800;line-height:1.28;color:var(--ink);letter-spacing:.01em;word-break:break-word;}',
+    '.wd-meaning-tags{margin-top:5px;}',
+    '.wd-meaning-tags .wd-meaning-pos{margin-left:0;}',
+    '.wd-meaning-pos{display:inline-block;margin-left:6px;padding:1px 5px;border:1px solid var(--line);background:var(--surface-2);font-family:var(--font-mono);font-size:calc(9.5px * var(--fz, 1));font-weight:700;letter-spacing:.06em;color:var(--ink2);vertical-align:middle;}',
+    '.wd-meaning-hint{margin-top:5px;font-size:calc(12.5px * var(--fz, 1));line-height:1.55;color:var(--ink2);}',
+    '.wd-hint-audio{flex:none;align-self:flex-start;min-width:62px;padding:8px 8px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;border:1px dashed var(--line-strong);background:transparent;color:var(--ink2);font-family:var(--font-sans);font-size:calc(9.5px * var(--fz, 1));font-weight:700;letter-spacing:.04em;line-height:1.2;}',
+    '.wd-hint-audio .ico-spk{width:19px;height:19px;}',
+    '.wd-hint-audio:active,.wd-hint-audio.speaking{border-style:solid;border-color:var(--signal);background:var(--signal-tint);color:var(--ink);}',
+    '.wd-hint-audio.used{border-style:solid;border-color:var(--signal-border);color:var(--ink);}',
+    '.wd-audio-orb-lg{width:76px;height:76px;margin:8px auto 2px;}',
+    '.wd-audio-orb-lg .ico-spk{width:32px;height:32px;}',
+    '.wd-audio-orb.speaking{border-color:var(--signal);background:var(--signal-tint);animation:wdOrb .9s ease-in-out infinite;}',
+    '@keyframes wdOrb{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}',
+    '.wd-step-pill{display:inline-block;margin:9px 0 2px;padding:3px 8px;border:1px solid var(--line-strong);background:var(--surface-2);font-family:var(--font-mono);font-size:calc(9.5px * var(--fz, 1));font-weight:700;letter-spacing:.1em;color:var(--ink2);}',
+    '.wd-step-card{padding:14px 13px;}',
+    '.wd-listen-card{text-align:center;}',
+    '.wd-listen-hint{margin-top:6px;font-size:calc(13px * var(--fz, 1));font-weight:600;line-height:1.5;color:var(--ink2);}',
+    '.wd-listen-choices{display:grid;grid-template-columns:1fr;gap:7px;margin-top:12px;text-align:left;}',
+    '.wd-listen-choice{display:flex;align-items:center;gap:8px;min-height:48px;padding:9px 11px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);font-size:calc(14px * var(--fz, 1));font-weight:600;line-height:1.35;text-align:left;}',
+    '.wd-listen-choice:disabled{opacity:1;}',
+    '.wd-listen-choice:active{background:var(--signal-tint);border-color:var(--signal);}',
+    '.wd-listen-choice b{flex:none;width:18px;height:18px;display:grid;place-items:center;border:1px solid var(--line-strong);font-family:var(--font-mono);font-size:calc(9.5px * var(--fz, 1));font-weight:700;color:var(--ink3);}',
+    '.wd-listen-choice.right{border-color:var(--green);background:var(--green-bg);color:var(--green);}',
+    '.wd-listen-choice.right b{border-color:var(--green);color:var(--green);}',
+    '.wd-listen-choice.wrong{border-color:var(--red);background:var(--red-bg);color:var(--red);}',
+    '.wd-listen-choice.wrong b{border-color:var(--red);color:var(--red);}',
+    '.wd-listen-reveal{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);}',
+    '.wd-reveal{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);text-align:center;}',
+    '.wd-reveal-head{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;}',
+    '.wd-reveal-word{font-family:var(--font-jp);font-size:calc(30px * var(--fz, 1));font-weight:700;line-height:1.4;color:var(--ink);}',
+    '.wd-reveal-reading{margin-top:1px;font-family:var(--font-jp);font-size:calc(14px * var(--fz, 1));font-weight:700;letter-spacing:.03em;color:var(--ink2);}',
+    '.wd-reveal-mean{margin-top:5px;font-size:calc(14px * var(--fz, 1));font-weight:700;line-height:1.5;color:var(--ink);}',
+    '.wd-reveal .wd-example{margin-top:9px;text-align:left;}',
+    '.wd-ruby{font-family:var(--font-jp);font-weight:700;line-height:1.15;}',
+    '.wd-ruby rt{padding-bottom:1px;font-family:var(--font-jp);font-size:.4em;font-weight:700;letter-spacing:.04em;color:var(--ink3);}',
+    '.wd-spell-mean{font-family:var(--font-sans);font-size:calc(21px * var(--fz, 1));font-weight:800;line-height:1.3;color:var(--ink);word-break:break-word;}',
+    '.wd-spell-sub{margin-top:4px;font-size:calc(12.5px * var(--fz, 1));line-height:1.5;color:var(--ink2);}',
+    '.wd-spell-card .tile-bank{margin-top:10px;}',
+    '.wd-spell-card .wd-feedback{margin-top:10px;}',
     '@media (max-width:360px){.drill-mode-card.wd-mode-card{min-height:128px;padding:11px 10px 10px;}.drill-mode-card.wd-mode-card b{font-size:calc(14px * var(--fz, 1));}.drill-mode-card.wd-mode-card span{font-size:calc(12px * var(--fz, 1));}.wd-prompt-word{font-size:calc(25px * var(--fz, 1));}.tile-chip{min-height:50px;min-width:48px;font-size:calc(21px * var(--fz, 1));}.wd-quick-actions .qcard-btn-bad,.wd-quick-actions .qcard-btn-hard,.wd-quick-actions .qcard-btn-ok{font-size:calc(15px * var(--fz, 1));min-height:54px;}}',
-    '@media (prefers-reduced-motion:reduce){.wd-play.wd-correct,.wd-play.wd-wrong,.wd-quick-card,.wd-quick-card .qcard-inner,.wd-quick-card.wd-out-left,.wd-quick-card.wd-out-right,.wd-quick-card.wd-out-up,.wd-quick-card.flipped .wd-reading-row .kara-box .mo,.tile-chip.hint{animation:none!important;transition:none!important;}}'
+    '@media (prefers-reduced-motion:reduce){.wd-play.wd-correct,.wd-play.wd-wrong,.wd-quick-card,.wd-quick-card .qcard-inner,.wd-quick-card.wd-out-left,.wd-quick-card.wd-out-right,.wd-quick-card.wd-out-up,.wd-quick-card.flipped .wd-reading-row .kara-box .mo,.tile-chip.hint,.wd-audio-orb.speaking{animation:none!important;transition:none!important;}}'
   ].join('\n');
 
   function ensureStyles() {
@@ -1409,19 +1474,80 @@
     }).join('');
   }
 
+  function hasKanji(text) {
+    return /[\u4e00-\u9fff\u3005\u3006]/.test(String(text == null ? '' : text));
+  }
+
+  /**
+   * Reveal-only furigana: kanji rides on top of its exact kana reading. Never
+   * call this while the learner is still recalling the spelling — it would hand
+   * the answer away. Prefers the shared helper, then falls back to a plain
+   * <ruby> pair so the app still shows the reading above the word.
+   */
+  function rubyWord(text, reading) {
+    var word = String(text == null ? '' : text).trim();
+    var kana = String(reading == null ? '' : reading).trim();
+    if (!word) return '';
+    if (YQ && typeof YQ.rubyWord === 'function') {
+      try {
+        var html = YQ.rubyWord(word, kana);
+        if (html) return html;
+      } catch (e) { /* fall through */ }
+    }
+    if (!kana || kana === word) return esc(word);
+    if (!hasKanji(word)) return esc(word);
+    return '<ruby class="wd-ruby">' + esc(word) + '<rt>' + esc(kana) + '</rt></ruby>';
+  }
+
+  /** Example sentence with the shell's ruby / karaoke markup when available. */
+  function rubyExample(text) {
+    var raw = String(text == null ? '' : text);
+    if (!raw) return '';
+    if (YQ && typeof YQ.ruby === 'function') {
+      try {
+        var html = YQ.ruby(raw);
+        if (html) return html;
+      } catch (e) { /* fall through */ }
+    }
+    return karaokeFor(raw);
+  }
+
+  /** Word + reading + meaning + example. Only ever shown AFTER an answer. */
+  function renderRecallReveal(word) {
+    var ex = String(word.ex || '');
+    var pos = String(word.p || '').trim();
+    var reading = wordReading(word);
+    return '<div class="wd-reveal">' +
+      '<div class="wd-reveal-head">' +
+        '<span class="wd-reveal-word">' + rubyWord(word.w, reading) + '</span>' + (YQ.Pitch?YQ.Pitch.badge(word.w,reading):'') +
+        speakerBtn(String(word.w || '').trim() || reading, '朗读单词', { isJa: true, reading: reading }) +
+      '</div>' +
+      (hasKanji(word.w) && reading !== String(word.w || '').trim()
+        ? '<div class="wd-reveal-reading">' + esc(reading) + '</div>'
+        : '') +
+      '<div class="wd-reveal-mean">' + esc(word.m || '（暂无释义）') +
+        (pos ? '<span class="wd-meaning-pos">' + esc(pos) + '</span>' : '') +
+      '</div>' +
+      (ex
+        ? '<div class="wd-example" data-kara="1">' +
+            '<span class="ex-label">例</span>' +
+            '<div class="kara-box" data-kara="1">' + rubyExample(ex) + '</div>' +
+            speakerBtn(ex, '朗读例句', { isJa: true }) +
+          '</div>'
+        : '') +
+    '</div>';
+  }
+
   function visibleSpeakerEl() {
     if (!global.document || typeof global.document.querySelector !== 'function') return null;
     var page = global.document.querySelector('.wd-page');
     if (!page) return null;
-    var card = page.querySelector('.wd-quick-card');
-    if (card) {
-      var flipped = false;
-      try { flipped = card.classList.contains('flipped'); } catch (e) { /* ignore */ }
-      var face = card.querySelector(flipped ? '.wd-quick-back' : '.wd-quick-front');
-      var hit = face && face.querySelector('.speak-btn, .mini-speak, [data-act="speak"]');
-      if (hit) return hit;
-    }
-    return page.querySelector('.wd-audio-orb, .wd-word-main .speak-btn, .wd-word-main .mini-speak, .wd-word-main [data-act="speak"], .speak-btn, .mini-speak');
+    var orb = page.querySelector('.wd-listen-card .wd-audio-orb') || page.querySelector('.wd-audio-orb');
+    if (orb) return orb;
+    var head = page.querySelector('.wd-reveal-head');
+    var hit = head && head.querySelector('.speak-btn, .mini-speak, [data-act="speak"]');
+    if (hit) return hit;
+    return page.querySelector('.wd-word-main .speak-btn, .wd-word-main .mini-speak, .wd-word-main [data-act="speak"]');
   }
 
   function speakWord(word, slow, el) {
@@ -1437,7 +1563,9 @@
     var opts = { isJa: true, user: true, reading: reading };
     if (typeof word.ac === 'number' && word.ac >= 0) opts.accent = word.ac;
     opts.rate = slow ? 0.72 : 0.88;
-    var btn = visibleSpeakerEl() || (el && el.classList ? el : null);
+    // Always animate the exact control the learner tapped: on the listen step the
+    // big orb must pulse itself, not whatever speaker the page happens to show.
+    var btn = (el && el.classList) ? el : visibleSpeakerEl();
     if (btn) opts.el = btn;
     try {
       var task = YQ.speak(text, opts);
@@ -1451,7 +1579,7 @@
       '&level=' + encodeURIComponent(normalizeScope(level));
   }
 
-  /** Two Hypergryph launch cards for /learn/words. */
+  /** Launch cards for /learn/words: recall-spelling, listen+spell, 9-key. */
   function renderModeBar(opts) {
     ensureStyles();
     if (typeof opts === 'string') opts = { level: opts };
@@ -1467,17 +1595,23 @@
       : '';
     return '<section class="wd-mode-bar" aria-label="单词训练模式">' +
       '<div class="drill-modes wd-mode-grid">' +
-        '<a class="drill-mode-card wd-mode-card wd-mode-tiles" data-word-mode="tiles" data-level="' + esc(level) + '" href="' + esc(modeBarHref('tiles', level)) + '" aria-label="字块拼词，范围' + esc(label) + '">' +
-          '<span class="drill-mode-badge">01 // TILES</span>' +
-          '<b>' + tilesIconHtml() + ' 字块拼词</b>' +
-          '<span>听音/看义点选假名块拼词 · 零打字摩擦</span>' +
-          '<em>MORA ASSEMBLY // 启动</em>' +
+        '<a class="drill-mode-card wd-mode-card wd-mode-tiles" data-word-mode="tiles" data-level="' + esc(level) + '" href="' + esc(modeBarHref('tiles', level)) + '" aria-label="看义默写，范围' + esc(label) + '">' +
+          '<span class="drill-mode-badge">01 // RECALL</span>' +
+          '<b>' + tilesIconHtml() + ' 看义默写（拼词）</b>' +
+          '<span>看中文意思拼出假名，真正记住怎么写</span>' +
+          '<em>MEANING → MORA // 启动</em>' +
         '</a>' +
-        '<a class="drill-mode-card wd-mode-card wd-mode-quick" data-word-mode="quick" data-level="' + esc(level) + '" href="' + esc(modeBarHref('quick', level)) + '" aria-label="卡片快刷，范围' + esc(label) + '">' +
-          '<span class="drill-mode-badge">02 // QUICK</span>' +
-          '<b>' + boltIconHtml() + ' 卡片快刷</b>' +
-          '<span>三档极速自评 · 联动 FSRS 与已学单词</span>' +
-          '<em>RAPID TRIAGE // 启动</em>' +
+        '<a class="drill-mode-card wd-mode-card wd-mode-quick" data-word-mode="quick" data-level="' + esc(level) + '" href="' + esc(modeBarHref('quick', level)) + '" aria-label="听音辨义加拼写，范围' + esc(label) + '">' +
+          '<span class="drill-mode-badge">02 // LISTEN</span>' +
+          '<b>' + boltIconHtml() + ' 听音辨义 + 拼写</b>' +
+          '<span>先听音选中文意思，再趁热拼写巩固</span>' +
+          '<em>LISTEN → SPELL // 启动</em>' +
+        '</a>' +
+        '<a class="drill-mode-card wd-mode-card wd-mode-flick" data-word-mode="flick" data-level="' + esc(level) + '" href="' + esc(modeBarHref('tiles', level)) + '" aria-label="9键滑行默写，范围' + esc(label) + '">' +
+          '<span class="drill-mode-badge">03 // 9-KEY</span>' +
+          '<b>' + keysIconHtml() + ' 9键滑行默写</b>' +
+          '<span>看中文用日语9键直接打出完整单词</span>' +
+          '<em>FLICK INPUT // 启动</em>' +
         '</a>' +
       '</div>' +
       '<div class="wd-mode-note">WORD DRILL // 当前范围 ' + esc(label) + inheritBadge + '</div>' +
@@ -1507,9 +1641,9 @@
     return '<div class="wd-topbar">' +
       '<button type="button" class="wd-back" data-wd-act="back" data-drill-exit="word" aria-label="返回单词页">‹ 返回</button>' +
       '<div class="wd-topmain">' +
-        '<div class="wd-eyebrow">' + (quick ? 'WORD DRILL // QUICK TRIAGE' : 'WORD DRILL // MORA ASSEMBLY') + '</div>' +
+        '<div class="wd-eyebrow">' + (quick ? 'WORD DRILL // LISTEN → SPELL' : 'WORD DRILL // MEANING → MORA') + '</div>' +
         '<div class="wd-title">' + (quick ? boltIconHtml() : tilesIconHtml()) +
-          '<span class="wd-title-text">' + (quick ? '卡片快刷' : '字块拼词') + '</span>' + titleBadge + '</div>' +
+          '<span class="wd-title-text">' + (quick ? '听音辨义 + 拼写' : '看义默写') + '</span>' + titleBadge + '</div>' +
       '</div>' +
       '<div class="wd-progress"><b>' + info.current + ' / ' + info.total + '</b><span>' + esc(info.label) + '</span></div>' +
       '<button type="button" class="btn ghost xs wd-guide-btn" data-act="openPageGuide">引导</button>' +
@@ -1553,10 +1687,10 @@
     var switchTo = session.level === 'N5' ? 'ALL' : 'N5';
     var message = learned
       ? (session.mode === 'quick'
-        ? '已学单词里还没有可快刷的词条。先去背几个词、复习几张卡，或切换到 N5 词库。'
+        ? '已学单词里还没有可听音辨义的词条。先去背几个词、复习几张卡，或切换到 N5 词库。'
         : '已学单词里还没有 2–8 拍的可用词条。先去背几个词、复习几张卡，或切换到 N5 词库。')
       : (session.mode === 'quick'
-        ? '这个范围暂时没有可快刷的词条，换一个级别试试。'
+        ? '这个范围暂时没有可听音辨义的词条，换一个级别试试。'
         : '这个范围暂时没有 2–8 拍的词条，换一个级别试试。');
     return '<div class="card wd-empty">' +
       '<div class="wd-empty-mark">◇</div>' +
@@ -1570,35 +1704,33 @@
   }
 
   // ------------------------------------------------------------------ tiles
-  function renderPromptTabs() {
-    return '<div class="wd-prompt-tabs" role="tablist" aria-label="提示方式">' +
-      '<button type="button" class="wd-prompt-tab' + (session.prompt === 'audio' ? ' on' : '') + '" data-wd-act="prompt" data-prompt="audio">听音拼词</button>' +
-      '<button type="button" class="wd-prompt-tab' + (session.prompt !== 'audio' ? ' on' : '') + '" data-wd-act="prompt" data-prompt="meaning">看义拼词</button>' +
-    '</div>';
-  }
-
+  // 看义默写 is recall-first: the Chinese meaning is the prompt, the Japanese
+  // spelling stays hidden until the learner commits. The optional audio hint is
+  // the only way to hear the answer, and using it is recorded on the tile.
   function renderPromptBody(word, tile) {
     var meaning = String(word.m || '（暂无释义）');
-    var count = '<div class="wd-mora-count">共 ' + tile.target.length + ' 拍 · 2–8 拍词库</div>';
-    if (session.prompt === 'meaning') {
-      return '<div class="wd-prompt-body">' +
-        '<div class="wd-prompt-main">' +
-          '<div class="wd-prompt-kicker">看义拼词 · KANJI HINT</div>' +
-          '<div class="wd-prompt-word">' + esc(word.w) + '</div>' +
-          '<div class="wd-prompt-meaning">' + esc(meaning) + '</div>' +
-          count +
-        '</div>' +
-      '</div>';
-    }
-    return '<div class="wd-prompt-body">' +
-      '<button type="button" class="wd-audio-orb" data-wd-act="replay" aria-label="重听读音">' +
-        speakerIconHtml() +
-      '</button>' +
+    var pos = String(word.p || '').trim();
+    var done = !!(tile.correct || tile.revealed);
+    var greeting = done && /^(こんにちは|こんばんは)$/.test(tile.target.join(''));
+    var count = '<div class="wd-mora-count">' + (done
+      ? '完整假名 · 共 ' + tile.target.length + ' 拍'
+      : '共 ' + tile.target.length + ' 拍 · 凭记忆拼出完整假名') + '</div>';
+    var hintText = done
+      ? (tile.correct ? '拼写正确 · 对照假名再读一遍' : '答案已揭示 · 对照假名和例句再读一遍')
+      : ('看中文意思，凭记忆拼出日语假名' + (tile.usedAudioHint ? ' · 已用读音提示' : ''));
+    var hint = done ? '' : '<button type="button" class="wd-hint-audio' + (tile.usedAudioHint ? ' used' : '') +
+      '" data-wd-act="wdHintAudio" aria-label="听一遍读音提示（可选）">' +
+      speakerIconHtml() + '<span>' + (tile.usedAudioHint ? '再听一次' : '听读音') + '</span>' +
+    '</button>';
+    return '<div class="wd-prompt-body wd-prompt-recall">' +
       '<div class="wd-prompt-main">' +
-        '<div class="wd-prompt-kicker">听音拼词 · LISTEN</div>' +
-        '<div class="wd-prompt-meaning">' + esc(meaning) + '</div>' +
-        count +
+        '<div class="wd-prompt-kicker">看义默写 · 拼写记忆</div>' +
+        '<div class="wd-meaning-hero">' + esc(meaning) + '</div>' +
+        (pos ? '<div class="wd-meaning-tags"><span class="wd-meaning-pos">' + esc(pos) + '</span></div>' : '') +
+        '<div class="wd-meaning-hint">' + hintText + '</div>' +
+        count + (greeting ? '<div class="wd-meaning-hint">末尾写「は」，读作 wa · 点字块听每一拍</div>' : '') +
       '</div>' +
+      hint +
     '</div>';
   }
 
@@ -1615,12 +1747,19 @@
           if (tile.checked) {
             cls += item.mora === tile.target[index] ? ' good' : ' bad';
           }
+          if (locked) return '<button type="button" class="' + cls + '" data-act="speak" data-ja="1" data-kana="1" data-text="' + esc(tileSound(tile,item.mora)) + '" aria-label="朗读第 ' + (index+1) + ' 拍">' + esc(item.mora) + '</button>';
           return '<button type="button" class="' + cls + '" data-wd-act="unslot" data-i="' + index + '" aria-label="第 ' +
             (index + 1) + ' 拍 ' + esc(item.mora) + '，点击撤回">' + esc(item.mora) + '</button>';
         }).join('') +
       '</div>' +
       (locked ? '' : '<button type="button" class="tile-clear" data-wd-act="clear" aria-label="清空重排">清空</button>') +
     '</div>';
+  }
+
+  function tileSound(tile,mora) {
+    if (mora !== 'は' || !YQ.topicReading) return mora;
+    var target=tile.target.join('');
+    return /^(こんにちは|こんばんは)$/.test(target) ? YQ.topicReading(target).slice(-1) : mora;
   }
 
   function renderBank(tile) {
@@ -1633,7 +1772,7 @@
         // shared handler call YQ.speak(mora, { isKana: true }) for this one
         // mora, never for the whole word.
         return '<button type="button" class="' + cls + '" data-wd-act="tile" data-act="speak" data-kana="1" data-text="' +
-          esc(item.mora) + '" data-id="' + esc(item.id) +
+          esc(tileSound(tile,item.mora)) + '" data-id="' + esc(item.id) +
           '" data-decoy="' + (item.decoy ? '1' : '0') + '"' + (item.used || locked ? ' disabled' : '') +
           ' aria-label="朗读假名 ' + esc(item.mora) + '，点击拼入">' +
           esc(item.mora) + '</button>';
@@ -1672,8 +1811,10 @@
     }
     return '<div class="wd-word-card">' +
       '<div class="wd-word-main">' +
-        '<span class="wd-word-kanji">' + esc(word.w) + '</span>' +
-        '<span class="wd-word-reading">' + esc(word.r) + '</span>' +
+        '<span class="wd-word-kanji">' + rubyWord(word.w, wordReading(word)) + '</span>' +
+        (hasKanji(word.w) && wordReading(word) !== String(word.w || '').trim()
+          ? '<span class="wd-word-reading">' + esc(wordReading(word)) + '</span>'
+          : '') +
         speakerBtn(String(word.w || '').trim() || wordReading(word), '朗读单词', { isJa: true, reading: wordReading(word) }) +
         '<span class="wd-word-srs">' + srsNote + '</span>' +
       '</div>' +
@@ -1681,7 +1822,7 @@
       (example
         ? '<div class="wd-example" data-kara="1">' +
             '<span class="ex-label">例</span>' +
-            '<div class="kara-box" data-kara="1">' + karaokeFor(example) + '</div>' +
+            '<div class="kara-box" data-kara="1">' + rubyExample(example) + '</div>' +
             speakerBtn(example, '朗读例句', { isJa: true }) +
           '</div>'
         : '') +
@@ -1691,6 +1832,11 @@
   function renderTilesFeedback(tile, word) {
     if (!tile.checked) return '';
     var hasSrs = !!srsEngine();
+    var badSlots = 0;
+    for (var bi = 0; bi < tile.slots.length; bi++) {
+      var slotItem = bankItem(tile, tile.slots[bi]);
+      if (!slotItem || slotItem.mora !== tile.target[bi]) badSlots++;
+    }
     if (tile.correct) {
       var label = tile.grade === 4 ? '轻松' : '良好';
       return '<div class="wd-feedback ok">' +
@@ -1702,12 +1848,12 @@
     }
     if (tile.revealed) {
       return '<div class="wd-feedback bad">' +
-        '<div class="wd-feedback-hd"><span>答案已揭示</span><span class="wd-feedback-meta">正确读音：' + esc(word.r) + '</span></div>' +
+        '<div class="wd-feedback-hd"><span>答案已揭示</span><span class="wd-feedback-meta">已记入错词回炉</span></div>' +
         '<div class="wd-feedback-text">' + (hasSrs ? '已按「重来」记入 FSRS，稍后会再次遇到。' : '这题已记为未掌握。') + '</div>' +
       '</div>' + renderWordCard(word, tile.gradeResult);
     }
     return '<div class="wd-feedback bad">' +
-      '<div class="wd-feedback-hd"><span>✕ 还差一点</span><span class="wd-feedback-meta">正确读音：' + esc(word.r) + '</span></div>' +
+      '<div class="wd-feedback-hd"><span>✕ 还差一点</span><span class="wd-feedback-meta">' + badSlots + ' 拍不对</span></div>' +
       '<div class="wd-feedback-text">红色槽位是错拍。点已填槽位可撤回重排，或直接查看答案。</div>' +
       '<div class="wd-feedback-actions">' +
         '<button type="button" class="btn ghost" data-wd-act="retry">再试一次</button>' +
@@ -1719,23 +1865,37 @@
   function renderComfortDock(tile) {
     if (session.mode === 'quick') {
       var q = session.quick || {};
-      if (!q.flipped) {
-        return '<div class="hg-thumb-dock" aria-label="单手快刷操作区">' +
+      if (q.step === 'done') {
+        return '<div class="hg-thumb-dock" aria-label="单手听辨拼写操作区">' +
           '<div class="htd-inner">' +
             '<div class="htd-tools htd-tools-quick">' +
-              '<button type="button" class="htd-tool" data-wd-act="replay" aria-label="重听发音">' + speakerIconHtml() + '<span>听发音</span></button>' +
+              '<button type="button" class="htd-tool" data-wd-act="replay" aria-label="重听读音">' + speakerIconHtml() + '<span>重听</span></button>' +
               '<button type="button" class="htd-tool" data-wd-act="slow" aria-label="0.72× 慢速朗读">' + slowIconHtml() + '<span>慢速</span></button>' +
             '</div>' +
-            '<button type="button" class="htd-primary ready" data-wd-act="flip">点击翻面看释义 →</button>' +
+            '<button type="button" class="htd-primary ready" data-wd-act="quickNext">下一词 →</button>' +
           '</div>' +
         '</div>';
       }
-      return '<div class="hg-thumb-dock" aria-label="单手快刷操作区">' +
+      if (q.step === 'spell') {
+        var spellTile = q.spell;
+        var spellReady = !!(spellTile && spellTile.slots && spellTile.slots.length && spellTile.slots.every(function (id) { return !!id; }));
+        return '<div class="hg-thumb-dock" aria-label="单手听辨拼写操作区">' +
+          '<div class="htd-inner">' +
+            '<div class="htd-tools">' +
+              '<button type="button" class="htd-tool" data-wd-act="replay" aria-label="重听读音">' + speakerIconHtml() + '<span>重听</span></button>' +
+              '<button type="button" class="htd-tool" data-wd-act="slow" aria-label="0.72× 慢速朗读">' + slowIconHtml() + '<span>慢速</span></button>' +
+              '<button type="button" class="htd-tool" data-wd-act="undo" aria-label="撤回上一拍"><span class="htd-glyph" aria-hidden="true">⌫</span><span>撤回</span></button>' +
+              '<button type="button" class="htd-tool" data-wd-act="hint" aria-label="提示第一拍">' + hintIconHtml() + '<span>提示</span></button>' +
+            '</div>' +
+            '<button type="button" class="htd-primary' + (spellReady ? ' ready' : ' pending') + '" data-wd-act="quickCheck">核对答案 →</button>' +
+          '</div>' +
+        '</div>';
+      }
+      return '<div class="hg-thumb-dock" aria-label="单手听辨拼写操作区">' +
         '<div class="htd-inner">' +
-          '<div class="qcard-actions wd-quick-actions">' +
-            '<button type="button" class="qcard-btn-bad" data-wd-act="grade" data-wd-grade="1" data-wd-kind="again" aria-label="✕ 不会"><b>✕</b> <span>不会</span></button>' +
-            '<button type="button" class="qcard-btn-hard" data-wd-act="grade" data-wd-grade="3" data-wd-kind="hard" aria-label="△ 吃力"><b>△</b> <span>吃力</span></button>' +
-            '<button type="button" class="qcard-btn-ok" data-wd-act="grade" data-wd-grade="4" data-wd-kind="easy" aria-label="✓ 秒认"><b>✓</b> <span>秒认</span></button>' +
+          '<div class="htd-tools htd-tools-quick">' +
+            '<button type="button" class="htd-tool" data-wd-act="replay" aria-label="重听发音">' + speakerIconHtml() + '<span>重听</span></button>' +
+            '<button type="button" class="htd-tool" data-wd-act="slow" aria-label="0.72× 慢速朗读">' + slowIconHtml() + '<span>慢速</span></button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -1758,12 +1918,15 @@
       var flickWant = normalizeKanaInput(tile.flickTarget || flickTargetFor(session.words[session.i]));
       ready = !!(normalizeKanaInput(tile.flickValue || '') && normalizeKanaInput(tile.flickValue || '') === flickWant);
     }
+    // 9-key input has its own backspace/clear inside the panel, so a 撤回 button
+    // there would only ever toast "没有可撤回的字块".
+    var showUndo = !(session && session.ime === 'flick');
     return '<div class="hg-thumb-dock" aria-label="单手拼词操作区">' +
       '<div class="htd-inner">' +
         '<div class="htd-tools">' +
           '<button type="button" class="htd-tool" data-wd-act="replay" aria-label="重听读音">' + speakerIconHtml() + '<span>重听</span></button>' +
           '<button type="button" class="htd-tool" data-wd-act="slow" aria-label="0.72× 慢速朗读">' + slowIconHtml() + '<span>慢速</span></button>' +
-          '<button type="button" class="htd-tool" data-wd-act="undo" aria-label="撤回上一拍"><span class="htd-glyph" aria-hidden="true">⌫</span><span>撤回</span></button>' +
+          (showUndo ? '<button type="button" class="htd-tool" data-wd-act="undo" aria-label="撤回上一拍"><span class="htd-glyph" aria-hidden="true">⌫</span><span>撤回</span></button>' : '') +
           '<button type="button" class="htd-tool" data-wd-act="hint" aria-label="提示第一拍">' + hintIconHtml() + '<span>提示</span></button>' +
         '</div>' +
         '<button type="button" class="htd-primary' + (ready ? ' ready' : ' pending') + '" data-wd-act="check">核对答案 →</button>' +
@@ -1783,6 +1946,9 @@
       session.tiles = newTileState(word, session.pool);
     }
     var tile = session.tiles;
+    // 看义默写 has no listen-first variant any more: the meaning is always the
+    // prompt so recall never degrades into dictation.
+    session.prompt = 'meaning';
     if (session.ime === 'flick' && !flickAvailable()) session.ime = 'tiles';
     var flickOn = session.ime === 'flick' && flickAvailable();
     var locked = !!(tile.correct || tile.revealed);
@@ -1794,10 +1960,11 @@
     var showTray = !flickOn || locked;
     return '<div class="card wd-play' + playClass + '" id="wd-play">' +
       retryPillHtml() +
-      renderPromptTabs() +
       renderPromptBody(word, tile) +
       (showTray ? renderTray(tile) : '') +
-      renderImeSwitch() +
+      // Once the answer is on screen the IME switch is dead weight: the bank is
+      // collapsed and changing input method can no longer affect grading.
+      (locked ? '' : renderImeSwitch()) +
       (flickOn ? renderFlickHost(tile, word) : renderBank(tile)) +
       renderTilesFeedback(tile, word) +
     '</div>' +
@@ -1805,59 +1972,273 @@
   }
 
   // ------------------------------------------------------------------ quick
+  /**
+   * Quick is a two-step closure loop now:
+   *   step 1 听音辨义 — hear the word, pick the Chinese meaning (kanji/kana hidden)
+   *   step 2 拼写巩固 — meaning confirmed, assemble the full kana spelling
+   * The ruby spelling + example only appear once the word has been answered.
+   */
+  function ensureQuickState(word) {
+    var q = session.quick;
+    if (!q) {
+      q = session.quick = { results: { easy: [], hard: [], again: [] } };
+    }
+    if (!q.results) q.results = { easy: [], hard: [], again: [] };
+    if (q.wordKey !== wordKey(word)) {
+      q.wordKey = wordKey(word);
+      q.step = 'meaning';
+      q.choices = quickChoices(word);
+      q.picked = '';
+      q.badIndex = -1;
+      q.spell = quickSpellTile(word);
+      q.spellDone = '';
+      q.spellResult = null;
+      q.busy = false;
+      q.cardShownAt = Date.now();
+      session.spokenKey = '';
+    }
+    return q;
+  }
+
+  function quickChoices(word) {
+    var right = String(word.m || '（暂无释义）');
+    var seen = Object.create(null);
+    seen[right] = 1;
+    var bag = [];
+    var sources = [session.pool || [], allVocab()];
+    for (var s = 0; s < sources.length && bag.length < 3; s++) {
+      var list = shuffle(sources[s]);
+      for (var i = 0; i < list.length && bag.length < 3; i++) {
+        var cand = enrichWord(list[i]);
+        if (!cand || wordKey(cand) === wordKey(word)) continue;
+        var text = String(cand.m || '').trim();
+        if (!text || seen[text]) continue;
+        seen[text] = 1;
+        bag.push(text);
+      }
+    }
+    var out = [{ text: right, ok: true }];
+    for (var j = 0; j < bag.length; j++) out.push({ text: bag[j], ok: false });
+    return shuffle(out);
+  }
+
+  /** Compact spell bank: every target mora plus 3–4 plausible decoys. */
+  function quickSpellTile(word) {
+    var tile = newTileState(word, session.pool);
+    var have = Object.create(null);
+    for (var b = 0; b < tile.bank.length; b++) have[tile.bank[b].mora] = 1;
+    var extras = makeDecoyMoras(word, tile.target, session.pool);
+    var decoys = Math.max(3, Math.min(4, tile.target.length));
+    var seq = 0;
+    for (var i = 0; i < extras.length; i++) {
+      if (tile.bank.length - tile.target.length >= decoys) break;
+      var mora = extras[i];
+      if (have[mora] || tile.target.indexOf(mora) >= 0) continue;
+      have[mora] = 1;
+      tile.bank.push({ id: 'x' + (seq++), mora: mora, decoy: true, used: false });
+    }
+    tile.bank = shuffle(tile.bank);
+    return tile;
+  }
+
+  function quickChoicesHtml(q) {
+    var picked = q.picked || '';
+    var letters = 'ABCD';
+    var html = '';
+    for (var i = 0; i < q.choices.length; i++) {
+      var choice = q.choices[i];
+      var cls = 'wd-listen-choice';
+      if (picked && choice.ok) cls += ' right';
+      if (picked === 'bad' && !choice.ok && i === q.badIndex) cls += ' wrong';
+      html += '<button type="button" class="' + cls + '" data-wd-act="quickChoice" data-i="' + i + '"' +
+        (q.busy || picked ? ' disabled' : '') + '>' +
+        '<b>' + letters.charAt(i) + '</b><span>' + esc(choice.text) + '</span></button>';
+    }
+    return html;
+  }
+
   function renderQuick() {
     var word = session.words[session.i];
-    var q = session.quick;
-    var flipped = !!q.flipped;
+    var q = ensureQuickState(word);
     var total = session.words.length;
     var lv = word.lv || '—';
-    var example = String(word.ex || '');
-
-    var front = '<div class="qcard-flip wd-quick-front">' +
-      '<div class="wd-quick-top">' +
+    var head = '<div class="wd-quick-top">' +
         '<span class="badge badge-lvl">' + esc(lv) + '</span>' +
         '<span class="wd-card-index">' + pad2(session.i + 1) + ' / ' + pad2(total) + '</span>' +
-      '</div>' +
-      '<div class="wd-quick-front-main">' +
-        '<div class="qcard-word">' + esc(word.w) + '</div>' +
-        '<div class="qcard-hint wd-front-hint">轻触卡片翻面看释义与例句</div>' +
-      '</div>' +
-      '<div class="wd-quick-foot">' +
-        speakerBtn(String(word.w || '').trim() || wordReading(word), '朗读单词', { isJa: true, reading: wordReading(word) }) +
-        '<button type="button" class="wd-flip-btn" data-wd-act="flip">翻面</button>' +
-      '</div>' +
-    '</div>';
+      '</div>';
 
-    var back = '<div class="qcard-flip back wd-quick-back">' +
-      '<div class="wd-quick-top">' +
-        '<span class="badge badge-lvl">' + esc(lv) + '</span>' +
-        '<span class="wd-card-index">KARAOKE // ' + pad2(session.i + 1) + '</span>' +
-      '</div>' +
-      '<div class="qcard-word">' + esc(word.w) + '</div>' +
-      '<div class="wd-reading-row" data-kara="1">' +
-        '<div class="kara-box" data-kara="1" aria-label="' + esc(word.r) + '">' + readingKara(word) + '</div>' +
-        speakerBtn(String(word.w || '').trim() || wordReading(word), '朗读读音', { isJa: true, reading: wordReading(word) }) +
-      '</div>' +
-      '<div class="qcard-mean">' + esc(word.m || '（暂无释义）') + '</div>' +
-      (example
-        ? '<div class="wd-example" data-kara="1">' +
-            '<span class="ex-label">例</span>' +
-            '<div class="kara-box" data-kara="1">' + karaokeFor(example) + '</div>' +
-            speakerBtn(example, '朗读例句', { isJa: true }) +
-          '</div>'
-        : '') +
-      '<div class="wd-quick-foot">' +
-        speakerBtn(String(word.w || '').trim() || wordReading(word), '朗读单词', { isJa: true, reading: wordReading(word) }) +
-        '<button type="button" class="wd-flip-btn" data-wd-act="flip">收起</button>' +
-      '</div>' +
-    '</div>';
+    if (q.step === 'done') {
+      var donePill = '✓ 听辨拼写完成 · 记住正确写法';
+      var doneNote = '';
+      if (q.spellDone === 'bad') {
+        donePill = '✕ 这次没拼对 · 看正确写法';
+        doneNote = '<div class="wd-listen-hint">这个词已记入错词回炉，稍后会再遇到它。</div>';
+      } else if (q.picked === 'bad') {
+        donePill = '✓ 拼写补上了 · 记住正确写法';
+        doneNote = '<div class="wd-listen-hint">意思选错了，虽然拼写补了回来，仍已记入错词回炉，稍后会再遇到它。</div>';
+      }
+      return retryPillHtml() +
+        '<div class="card wd-step-card" id="wd-play">' + head +
+          '<div class="wd-step-pill">' + donePill + '</div>' +
+          renderRecallReveal(word) +
+          doneNote +
+        '</div>' +
+        renderComfortDock();
+    }
 
+    if (q.step === 'spell') {
+      var spell = q.spell;
+      // Step 2 keeps the spelling masked: only the already-confirmed Chinese
+      // meaning is visible until the learner commits the kana.
+      var spellBody = '<div class="wd-spell-mean">' + esc(word.m || '（暂无释义）') + '</div>' +
+        '<div class="wd-spell-sub">' +
+          (q.picked === 'bad' ? '刚才意思选错了 · ' : '') +
+          '趁热拼出它的完整假名' +
+        '</div>' +
+        renderTray(spell) +
+        renderBank(spell);
+      return retryPillHtml() +
+        '<div class="card wd-step-card wd-spell-card" id="wd-play">' + head +
+          '<div class="wd-step-pill">第 2 步 · 拼写巩固</div>' +
+          spellBody +
+        '</div>' +
+        renderComfortDock(spell);
+    }
+
+    var reveal = '';
+    if (q.picked === 'bad') {
+      var revealReading = String(wordReading(word) || '').trim();
+      var showRevealReading = hasKanji(word.w) && revealReading && revealReading !== String(word.w || '').trim();
+      reveal = '<div class="wd-listen-reveal">' +
+        '<div class="wd-reveal-word">' + rubyWord(word.w, revealReading) + '</div>' + (YQ.Pitch?YQ.Pitch.badge(word.w,revealReading):'') +
+        (showRevealReading ? '<div class="wd-reveal-reading">' + esc(revealReading) + '</div>' : '') +
+        '<div class="wd-reveal-mean">' + esc(word.m || '（暂无释义）') + '</div>' +
+        '<div class="wd-listen-hint">正确读音在这里，马上用第 2 步把它拼一遍。</div>' +
+      '</div>';
+    }
     return retryPillHtml() +
-    '<div class="wd-quick-card' + (flipped ? ' flipped' : '') + '" data-wd-act="flip" role="button" tabindex="0" aria-label="单词卡片，轻触翻面">' +
-      '<div class="qcard-inner">' + front + back + '</div>' +
-    '</div>' +
-    '<div class="wd-swipes"><span>← 左滑 不会</span><span>右滑 秒认 →</span></div>' +
-    renderComfortDock();
+      '<div class="card wd-step-card wd-listen-card" id="wd-play">' + head +
+        '<div class="wd-step-pill">第 1 步 · 听音辨义</div>' +
+        '<button type="button" class="wd-audio-orb wd-audio-orb-lg" data-wd-act="replay" aria-label="重听发音">' +
+          speakerIconHtml() +
+        '</button>' +
+        '<div class="wd-listen-hint">🎧 听发音，选出正确的中文意思</div>' +
+        '<div class="wd-listen-choices">' + quickChoicesHtml(q) + '</div>' +
+        reveal +
+      '</div>' +
+      renderComfortDock();
+  }
+
+  function pickQuickChoice(index) {
+    if (!session || session.mode !== 'quick' || session.done) return;
+    var word = currentWord();
+    if (!word) return;
+    var q = ensureQuickState(word);
+    if (q.step !== 'meaning' || q.busy || q.picked) return;
+    var choice = q.choices[index];
+    if (!choice) return;
+    q.picked = choice.ok ? 'ok' : 'bad';
+    if (YQ.Coach && !YQ.Coach.quiet()) YQ.Coach.word(word,'listen',choice.ok);
+    q.badIndex = index;
+    q.busy = true;
+    if (choice.ok) {
+      sfxCorrect(session.combo || 0);
+      haptic(8);
+    } else {
+      trackMissedWord(word);
+      session.combo = 0;
+      sfxWrong();
+      haptic(26);
+    }
+    paint(false);
+    var uid = session.uid;
+    var at = session.i;
+    setTimeout(function () {
+      if (!session || session.uid !== uid || session.i !== at || session.mode !== 'quick') return;
+      if (!session.quick || session.quick.step !== 'meaning' || !onDrillHash()) return;
+      session.quick.step = 'spell';
+      session.quick.busy = false;
+      session.quick.cardShownAt = Date.now();
+      session.spokenKey = '';
+      paint(true);
+    }, choice.ok ? 430 : 1400);
+  }
+
+  /** Grade the step-2 spelling and close the word. */
+  function checkQuickSpell() {
+    if (!session || session.mode !== 'quick' || session.done) return;
+    var word = currentWord();
+    if (!word) return;
+    var q = ensureQuickState(word);
+    if (q.step !== 'spell' || q.spellDone) return;
+    var tile = q.spell;
+    if (!tile.slots || !tile.slots.length || !tile.slots.every(function (id) { return !!id; })) {
+      toast('还差几拍，先填满答案槽');
+      haptic(8);
+      return;
+    }
+    var answer = '';
+    for (var i = 0; i < tile.slots.length; i++) {
+      var item = bankItem(tile, tile.slots[i]);
+      answer += item ? item.mora : '';
+    }
+    var ok = normalizeKanaInput(answer) === normalizeKanaInput(tile.target.join(''));
+    // 一次通过 = 听音选对 + 拼写一次正确. Missed meaning, spelling or a hint -> 重来/良好.
+    var hinted = !!(tile.hint || tile.usedAudioHint);
+    var perfect = ok && q.picked === 'ok' && !hinted;
+    var kind = ok ? (perfect ? 'easy' : 'hard') : 'again';
+    var grade = ok ? (perfect ? 4 : 3) : 1;
+
+    tile.checked = true;
+    tile.correct = ok;
+    tile.revealed = !ok;
+    tile.firstTry = perfect;
+    tile.grade = grade;
+    tile.graded = true;
+    if (ok) q.spellDone = 'ok'; else q.spellDone = 'bad';
+    q.step = 'done';
+    if (YQ.Coach && !hinted) YQ.Coach.word(word,'spell',ok);
+    q.spellResult = gradeWord(word, grade);
+    tile.gradeResult = q.spellResult;
+
+    if (!q.results[kind]) q.results[kind] = [];
+    q.results[kind].push(word);
+    if (ok) {
+      session.stats.correct++;
+      if (perfect) session.stats.firstTry++;
+      session.combo = (session.combo || 0) + 1;
+      sfxCorrect(session.combo);
+      haptic(10);
+      toast(perfect ? '一次听辨拼写全对！' : '拼写补上了，记住它的写法');
+    } else {
+      session.stats.revealed++;
+      session.combo = 0;
+      sfxWrong();
+      haptic(28);
+      trackMissedWord(word);
+      toast('先看看正确写法，待会儿再来一次');
+    }
+    paint(true);
+    speakWord(word, false);
+  }
+
+  function resetQuickStep() {
+    if (!session || !session.quick) return;
+    session.quick.wordKey = '';
+    session.quick.step = 'meaning';
+    session.quick.picked = '';
+    session.quick.badIndex = -1;
+    session.quick.spell = null;
+    session.quick.spellDone = '';
+    session.quick.busy = false;
+    session.quick.cardShownAt = Date.now();
+    session.spokenKey = '';
+  }
+
+  function quickNext() {
+    if (!session || session.mode !== 'quick' || !session.quick || session.done) return;
+    if (session.quick.step !== 'done') return;
+    nextWord();
   }
 
   // ---------------------------------------------------------------- summary
@@ -1881,25 +2262,45 @@
     var total = session.words.length;
     var hasSrs = !!srsEngine();
     if (session.mode === 'quick') {
-      var results = session.quick.results;
-      var easy = results.easy.length;
-      var hard = results.hard.length;
-      var again = results.again.length;
-      var seen = easy + hard + again;
-      var rate = seen ? Math.round(easy / seen * 100) : 0;
+      var results = session.quick.results || { easy: [], hard: [], again: [] };
+      // A word can come back in 错词回炉, so count each word once using its best
+      // outcome across passes; otherwise the summary would inflate the total.
+      var best = Object.create(null);
+      var levels = ['easy', 'hard', 'again'];
+      for (var li = 0; li < levels.length; li++) {
+        var bucket = results[levels[li]] || [];
+        for (var bi = 0; bi < bucket.length; bi++) {
+          var wk = wordKey(bucket[bi]);
+          if (!best[wk]) best[wk] = levels[li];
+          else if (levels[li] === 'easy') best[wk] = 'easy';
+          else if (levels[li] === 'hard' && best[wk] === 'again') best[wk] = 'hard';
+        }
+      }
+      var easy = 0, hard = 0, again = 0;
+      var bestKeys = Object.keys(best);
+      for (var ki = 0; ki < bestKeys.length; ki++) {
+        if (best[bestKeys[ki]] === 'easy') easy++;
+        else if (best[bestKeys[ki]] === 'hard') hard++;
+        else again++;
+      }
+      var seen = bestKeys.length;
+      var rate = seen ? Math.round((easy + hard) / seen * 100) : 0;
+      var retryCount = session.inRetry ? session.stillMissed.length : session.missed.length;
       return '<div class="card wd-summary">' +
-        '<div class="wd-summary-eyebrow">QUICK TRIAGE // COMPLETE</div>' +
-        '<h2>本组完成</h2>' +
-        '<div class="wd-summary-sub">' + seen + ' 张卡片 · 秒认率 ' + rate + '% · ' + (hasSrs ? '已联动 FSRS 与已学单词' : '已记录本组学习结果') + '</div>' +
+        '<div class="wd-summary-eyebrow">LISTEN &amp; SPELL // COMPLETE</div>' +
+        '<h2>本组听辨拼写完成</h2>' +
+        '<div class="wd-summary-sub">' + seen + ' 个词 · 听辨拼写完成率 ' + rate + '% · ' + (hasSrs ? '已联动 FSRS 与已学单词' : '已记录本组学习结果') + '</div>' +
         '<div class="wd-summary-grid">' +
-          '<div class="wd-summary-stat easy"><b>' + easy + '</b><span>秒认</span></div>' +
-          '<div class="wd-summary-stat hard"><b>' + hard + '</b><span>吃力</span></div>' +
-          '<div class="wd-summary-stat again"><b>' + again + '</b><span>不会</span></div>' +
+          '<div class="wd-summary-stat easy"><b>' + easy + '</b><span>一次全对</span></div>' +
+          '<div class="wd-summary-stat hard"><b>' + hard + '</b><span>拼写补上</span></div>' +
+          '<div class="wd-summary-stat again"><b>' + again + '</b><span>未掌握</span></div>' +
         '</div>' +
-        '<div class="wd-summary-rate"><span>RECALL</span><i><b style="width:' + rate + '%"></b></i><span>' + rate + '%</span></div>' +
+        '<div class="wd-summary-rate"><span>SPELL</span><i><b style="width:' + rate + '%"></b></i><span>' + rate + '%</span></div>' +
+        '<div class="wd-summary-sub">听音选对并且拼写一次正确记为「轻松」，选错意思或用了提示后拼对记为「良好」，拼错记为「重来」并按错词回炉重练。</div>' +
+        retryGateHtml() +
         '<div class="wd-summary-actions">' +
-          '<button type="button" class="btn primary" data-wd-act="againDeck">再刷一组</button>' +
-          '<button type="button" class="btn ghost" data-wd-act="retryMissed"' + (again ? '' : ' disabled') + '>重练不会的词' + (again ? ' (' + again + ')' : '') + '</button>' +
+          '<button type="button" class="btn primary" data-wd-act="againDeck">再听一组</button>' +
+          '<button type="button" class="btn ghost" data-wd-act="retryMissed"' + (retryCount ? '' : ' disabled') + '>重练错词' + (retryCount ? ' (' + retryCount + ')' : '') + '</button>' +
           '<button type="button" class="btn ghost" data-wd-act="home">返回首页</button>' +
         '</div>' +
         (YQ.Progress && YQ.Progress.renderHandoffCard ? YQ.Progress.renderHandoffCard('words', { mode: session.mode, count: session.words.length }) : '') +
@@ -1910,8 +2311,8 @@
     var retried = stats.retried;
     var firstTry = stats.firstTry;
     return '<div class="card wd-summary">' +
-      '<div class="wd-summary-eyebrow">MORA ASSEMBLY // COMPLETE</div>' +
-      '<h2>字块拼词完成</h2>' +
+      '<div class="wd-summary-eyebrow">MEANING &amp; MORA // COMPLETE</div>' +
+      '<h2>看义默写完成</h2>' +
       '<div class="wd-summary-sub">' + total + ' 个词 · 已复习 ' + stats.graded + ' 个 · ' + (hasSrs ? 'FSRS 已更新' : '本组已记录') + '</div>' +
       '<div class="wd-summary-grid">' +
         '<div class="wd-summary-stat easy"><b>' + firstTry + '</b><span>一次拼对</span></div>' +
@@ -1930,60 +2331,17 @@
   }
 
   // ------------------------------------------------------------------ paint
-  function bindSwipe() {
-    if (!session || session.mode !== 'quick' || session.done) return;
-    if (!global.document) return;
-    var card = global.document.querySelector('.wd-quick-card');
-    if (!card || card.getAttribute('data-wd-swipe') === '1') return;
-    card.setAttribute('data-wd-swipe', '1');
-    var touch = null;
-
-    card.addEventListener('touchstart', function (event) {
-      if (!event.touches || event.touches.length !== 1) return;
-      var point = event.touches[0];
-      touch = { x: point.clientX, y: point.clientY, dx: 0, dy: 0 };
-      card.style.transition = 'none';
-    }, { passive: true });
-
-    card.addEventListener('touchmove', function (event) {
-      if (!touch || !event.touches || !event.touches.length) return;
-      var point = event.touches[0];
-      touch.dx = point.clientX - touch.x;
-      touch.dy = point.clientY - touch.y;
-      if (Math.abs(touch.dx) > 8 && Math.abs(touch.dx) > Math.abs(touch.dy)) {
-        if (event.cancelable) event.preventDefault();
-        var dx = Math.max(-90, Math.min(90, touch.dx));
-        card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 42) + 'deg)';
-        card.classList.add('wd-dragging');
-      }
-    }, { passive: false });
-
-    card.addEventListener('touchend', function () {
-      if (!touch) return;
-      var dx = touch.dx;
-      var dy = touch.dy;
-      touch = null;
-      card.classList.remove('wd-dragging');
-      card.style.transition = '';
-      card.style.transform = '';
-      if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-        suppressClickUntil = Date.now() + 520;
-        gradeQuick(dx < 0 ? 'again' : 'easy');
-      }
-    }, { passive: true });
-
-    card.addEventListener('touchcancel', function () {
-      touch = null;
-      card.classList.remove('wd-dragging');
-      card.style.transition = '';
-      card.style.transform = '';
-    }, { passive: true });
-  }
-
+  /**
+   * Quick only: the listen step plays the word once when it appears, through
+   * the big orb so the pulse is visible. Recall (tiles) and 9-key never speak on
+   * load — the learner must read the meaning and retrieve the spelling first.
+   */
   function autoSpeakCurrent() {
     if (!session || session.done || !session.words.length || !onDrillHash()) return;
-    if (session.mode === 'tiles' && session.prompt !== 'audio') return;
-    var key = session.uid + ':' + session.i + ':' + session.mode;
+    if (session.mode !== 'quick') return;
+    var q = session.quick;
+    if (!q || q.step !== 'meaning' || q.picked || q.busy) return;
+    var key = session.uid + ':' + session.i + ':listen';
     if (session.spokenKey === key) return;
     session.spokenKey = key;
     var uid = session.uid;
@@ -1991,9 +2349,14 @@
     var word = session.words[index];
     setTimeout(function () {
       if (!session || session.uid !== uid || session.i !== index || session.done || !onDrillHash()) return;
-      if (session.mode === 'tiles' && session.prompt !== 'audio') return;
-      speakWord(word, false);
-    }, 230);
+      if (!session.quick || session.quick.step !== 'meaning' || session.quick.picked) return;
+      var card = global.document ? global.document.querySelector('.wd-listen-card') : null;
+      var orb = card ? card.querySelector('.wd-audio-orb') : null;
+      // Only speak through the big orb: if the listen card is gone, the step has
+      // already moved on and the word must not leak from another speaker.
+      if (!orb) return;
+      speakWord(word, false, orb);
+    }, 260);
   }
 
   function maybeAutoGuide() {
@@ -2011,7 +2374,6 @@
 
   function afterPaint() {
     ensureStyles();
-    bindSwipe();
     autoSpeakCurrent();
     maybeAutoGuide();
     mountFlick();
@@ -2020,7 +2382,6 @@
   function paint(resetScroll) {
     if (!session || !global.document) return;
     destroyFlick();
-    suppressClickUntil = 0;
     var view = global.document.getElementById('view');
     if (!view) return;
     view.innerHTML = renderPage();
@@ -2065,6 +2426,7 @@
       var grade = tile.firstTry && !tile.hint && !tile.wrongAttempts ? 4 : 3;
       tile.grade = grade;
       tile.graded = true;
+      if (YQ.Coach && grade===4) YQ.Coach.word(word,'spell',true);
       tile.gradeResult = gradeWord(word, grade);
       session.stats.graded++;
       if (grade === 4) session.stats.firstTry++;
@@ -2205,9 +2567,18 @@
     toast('还差一点，再听一遍读音');
   }
 
+  /** The tile currently being edited: quick step 2 owns its own spell tile. */
+  function activeTile() {
+    if (!session) return null;
+    if (session.mode === 'quick') {
+      return (session.quick && session.quick.step === 'spell') ? session.quick.spell : null;
+    }
+    return session.tiles;
+  }
+
   function placeTile(id) {
-    if (!session || !session.tiles) return;
-    var tile = session.tiles;
+    var tile = activeTile();
+    if (!tile) return;
     if (tile.correct || tile.revealed) return;
     var item = findTileBankItem(tile, id);
     if (!item || item.used) return;
@@ -2224,13 +2595,15 @@
     tile.history.push(slot);
     tile.checked = false;
     tile.correct = false;
-    if (tile.slots.indexOf(null) < 0) checkTiles();
+    // Tiles mode auto-grades a full answer slot; quick step 2 waits for the
+    // explicit 核对答案 tap so a misdropped last tile can still be taken back.
+    if (tile.slots.indexOf(null) < 0 && session.mode !== 'quick') checkTiles();
     else paint(false);
   }
 
   function unslot(index) {
-    if (!session || !session.tiles) return;
-    var tile = session.tiles;
+    var tile = activeTile();
+    if (!tile) return;
     if (tile.correct || tile.revealed) return;
     var id = tile.slots[index];
     if (!id) return;
@@ -2249,8 +2622,8 @@
   }
 
   function undo() {
-    if (!session || !session.tiles) return;
-    var tile = session.tiles;
+    var tile = activeTile();
+    if (!tile) return;
     if (tile.correct || tile.revealed) return;
     if (!tile.history.length) {
       toast('还没有可撤回的字块');
@@ -2269,8 +2642,8 @@
   }
 
   function clearTiles() {
-    if (!session || !session.tiles) return;
-    var tile = session.tiles;
+    var tile = activeTile();
+    if (!tile) return;
     if (tile.correct || tile.revealed) return;
     tile.slots = tile.target.map(function () { return null; });
     for (var i = 0; i < tile.bank.length; i++) tile.bank[i].used = false;
@@ -2286,8 +2659,8 @@
   }
 
   function hintFirstMora() {
-    if (!session || !session.tiles) return;
-    var tile = session.tiles;
+    var tile = activeTile();
+    if (!tile) return;
     if (tile.correct || tile.revealed) return;
     tile.hint = true;
     tile.firstTry = false;
@@ -2295,9 +2668,32 @@
     if (tile.target.length) toast('首拍是「' + tile.target[0] + '」');
   }
 
+  /**
+   * Optional 读音 hint beside the meaning prompt. It speaks the word exactly
+   * once per tap, animates the tapped button, and marks the tile so 一次通过 is
+   * not awarded. Never auto-invoked: the learner must ask for it.
+   */
+  function hintAudio(el) {
+    var word = currentWord();
+    if (!word) return;
+    var tile = activeTile();
+    if (!tile) return;
+    var first = !tile.usedAudioHint;
+    tile.usedAudioHint = true;
+    tile.firstTry = false;
+    if (first) paint(false);
+    var btn = (first && global.document) ? global.document.querySelector('.wd-hint-audio') : el;
+    speakWord(word, false, btn);
+    haptic(8);
+  }
+
   function checkTiles() {
-    if (!session || !session.tiles) return;
-    var tile = session.tiles;
+    var tile = activeTile();
+    if (!tile) return;
+    if (session.mode === 'quick') {
+      checkQuickSpell();
+      return;
+    }
     if (tile.revealed || tile.correct) return;
     if (session.ime === 'flick' && flickAvailable()) {
       checkFlickAnswer();
@@ -2332,6 +2728,7 @@
 
     tile.firstTry = false;
     tile.wrongAttempts++;
+    if(YQ.Coach && tile.wrongAttempts===1) YQ.Coach.word(word,'spell',false);
     session.stats.retried++;
     session.combo = 0;
     sfxWrong();
@@ -2378,77 +2775,15 @@
 
   function nextWord() {
     if (!session || session.done) return;
+    if (YQ.stopSpeak) YQ.stopSpeak();
     session.i++;
     session.tiles = null;
     session.spokenKey = '';
-    if (session.mode === 'quick' && session.quick) {
-      session.quick.flipped = false;
-      session.quick.cardShownAt = Date.now();
-    }
+    if (session.mode === 'quick') resetQuickStep();
     if (session.i >= session.words.length) {
       if (advancePastEnd()) return;
     }
     paint(true);
-  }
-
-  function flipQuick() {
-    if (!session || session.mode !== 'quick' || session.done || !session.quick) return;
-    if (session.quick.busy) return;
-    session.quick.flipped = !session.quick.flipped;
-    paint(false);
-    if (session.quick.flipped) speakWord(currentWord(), false);
-  }
-
-  function animateQuick(kind) {
-    if (!global.document) return;
-    var card = global.document.querySelector('.wd-quick-card');
-    if (!card) return;
-    if (kind === 'easy') card.classList.add('wd-out-right');
-    else if (kind === 'again') card.classList.add('wd-out-left');
-    else card.classList.add('wd-out-up');
-  }
-
-  function gradeQuick(kind) {
-    if (!session || session.mode !== 'quick' || session.done || !session.quick) return;
-    var q = session.quick;
-    if (q.busy) return;
-    var word = currentWord();
-    if (!word) return;
-    if (kind !== 'again' && kind !== 'hard' && kind !== 'easy') kind = 'easy';
-
-    var grade;
-    if (kind === 'again') grade = 1;
-    else if (kind === 'hard') grade = 2;
-    else grade = (!q.flipped && Date.now() - q.cardShownAt < 4500) ? 4 : 3;
-
-    q.busy = true;
-    if (!q.results[kind]) q.results[kind] = [];
-    q.results[kind].push(word);
-    gradeWord(word, grade);
-    if (kind !== 'again') pulseWordGain(word);
-    if (kind === 'again') {
-      session.combo = 0;
-      sfxWrong();
-      trackMissedWord(word);
-    } else {
-      session.combo = (session.combo || 0) + 1;
-      sfxCorrect(session.combo);
-    }
-    animateQuick(kind);
-    haptic(kind === 'again' ? 20 : 10);
-
-    var uid = session.uid;
-    var index = session.i;
-    setTimeout(function () {
-      if (!session || session.uid !== uid || session.i !== index || !onDrillHash()) return;
-      q.busy = false;
-      session.i++;
-      q.flipped = false;
-      q.cardShownAt = Date.now();
-      session.spokenKey = '';
-      if (session.i >= session.words.length) advancePastEnd();
-      else paint(true);
-    }, 215);
   }
 
   function againDeck() {
@@ -2465,8 +2800,9 @@
   function retryMissed() {
     if (!session) return;
     var missed;
-    if (session.mode === 'quick') missed = session.quick.results.again.slice();
+    if (session.mode === 'quick') missed = (retryRemaining() && session.inRetry ? session.stillMissed : session.missed).slice();
     else missed = session.stats.wrongWords.slice();
+    if (!missed.length) missed = session.mode === 'quick' ? session.quick.results.again.slice() : [];
     if (!missed.length) {
       toast('这一组没有需要重练的词');
       return;
@@ -2553,18 +2889,6 @@
     scheduleDrillFallback();
   }
 
-  function togglePrompt(prompt) {
-    if (!session) return;
-    prompt = prompt === 'meaning' ? 'meaning' : 'audio';
-    if (session.prompt === prompt) return;
-    session.prompt = prompt;
-    if (session.tiles && !session.tiles.correct && !session.tiles.revealed) {
-      session.tiles = null;
-    }
-    session.spokenKey = '';
-    paint(false);
-  }
-
   function backToWords() {
     var completed = !!(session && session._cpCompleted);
     destroyFlick();
@@ -2593,26 +2917,19 @@
 
   function onDocumentClick(event) {
     if (!event || !event.target) return;
-    if (Date.now() < suppressClickUntil) {
-      var suppressingCard = closest(event.target, '.wd-quick-card');
-      if (suppressingCard) {
-        if (event.preventDefault) event.preventDefault();
-        if (event.stopPropagation) event.stopPropagation();
-        return;
-      }
-    }
 
     // The mode bar may be inserted by screens.js.  Handle it here first so the
     // level baked into the cards (opts.level) is always honoured.
     var modeEl = closest(event.target, '[data-word-mode]');
     if (modeEl && !closest(event.target, '[data-wd-act]')) {
       var mode = modeEl.getAttribute('data-word-mode');
-      if (mode === 'tiles' || mode === 'quick') {
+      if (mode === 'tiles' || mode === 'quick' || mode === 'flick') {
         if (event.preventDefault) event.preventDefault();
         if (event.stopImmediatePropagation) event.stopImmediatePropagation();
         else if (event.stopPropagation) event.stopPropagation();
         var modeLevel = modeEl.getAttribute('data-level') || defaultLevel();
-        if (mode === 'tiles') openTiles({ level: modeLevel });
+        if (mode === 'flick') openFlick({ level: modeLevel });
+        else if (mode === 'tiles') openTiles({ level: modeLevel });
         else openQuickCards({ level: modeLevel });
         return;
       }
@@ -2637,9 +2954,6 @@
       case 'scope':
         setScope(el.getAttribute('data-level'));
         break;
-      case 'prompt':
-        togglePrompt(el.getAttribute('data-prompt'));
-        break;
       case 'ime':
         setIme(el.getAttribute('data-ime'));
         break;
@@ -2662,8 +2976,11 @@
         clearTiles();
         break;
       case 'hint':
-        if (session && session.ime === 'flick' && flickAvailable()) flickHint();
+        if (session && session.mode !== 'quick' && session.ime === 'flick' && flickAvailable()) flickHint();
         else hintFirstMora();
+        break;
+      case 'wdHintAudio':
+        hintAudio(el);
         break;
       case 'check':
         checkTiles();
@@ -2684,11 +3001,14 @@
         speakWord(currentWord(), true, el);
         toast('慢速朗读 0.72×');
         break;
-      case 'flip':
-        flipQuick();
+      case 'quickChoice':
+        pickQuickChoice(Number(el.getAttribute('data-i')));
         break;
-      case 'grade':
-        gradeQuick(el.getAttribute('data-wd-kind') || (el.getAttribute('data-wd-grade') === '1' ? 'again' : (el.getAttribute('data-wd-grade') === '2' ? 'hard' : 'easy')));
+      case 'quickCheck':
+        checkQuickSpell();
+        break;
+      case 'quickNext':
+        quickNext();
         break;
       case 'againDeck':
         againDeck();
@@ -2876,12 +3196,13 @@
 
   function navigateDrill(mode, level, preset) {
     mode = normalizeMode(mode);
+    if (mode==='quick' && YQ.Coach && YQ.Coach.quiet()) { mode='tiles'; toast('安静模式：改练看义拼写'); }
     level = normalizeScope(level);
     var path = drillPath(mode, level);
     var now = Date.now();
     if (lastNavigation.path === path && now - lastNavigation.at < 180) return path;
     lastNavigation = { path: path, at: now };
-    var info = { mode: mode, level: level, prompt: 'audio' };
+    var info = { mode: mode, level: level, prompt: 'audio' }; 
     if (preset && Array.isArray(preset.words) && preset.words.length) {
       info.words = preset.words.slice();
       if (preset.title) info.title = String(preset.title);
@@ -2916,6 +3237,19 @@
     var preset = isOpts && Array.isArray(opts.words) && opts.words.length
       ? { words: opts.words, title: opts.title }
       : null;
+    if (preset && !normalizePreset(preset.words, 'tiles').length) return false;
+    saveImePref('tiles');
+    return navigateDrill('tiles', level, preset);
+  }
+
+  /** 9-key launch card: same recall drill, flick input preselected. */
+  function openFlick(opts) {
+    var isOpts = !!opts && typeof opts === 'object';
+    var level = typeof opts === 'string' ? opts : (isOpts && (opts.level || opts.scope)) || defaultLevel();
+    var preset = isOpts && Array.isArray(opts.words) && opts.words.length
+      ? { words: opts.words, title: opts.title }
+      : null;
+    saveImePref('flick');
     return navigateDrill('tiles', level, preset);
   }
 
@@ -2934,6 +3268,7 @@
     splitMoras: splitMoras,
     renderModeBar: renderModeBar,
     openTiles: openTiles,
+    openFlick: openFlick,
     openQuickCards: openQuickCards
   };
 

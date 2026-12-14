@@ -8197,3 +8197,516 @@ html:not([data-skin="tactical"]) body .htd-primary.ready {
 /* =========================================================================
    End of section 8 — v4.1.0 skins + components.
    ========================================================================= */
+
+/* =========================================================================
+   SECTION 9 — v4.3.0 VISUAL SYSTEMS
+   -------------------------------------------------------------------------
+   9.1  Furigana (<ruby> / <rt>) typography
+   9.2  Interactive 「单词排序」 (word-ordering) board
+   9.3  Word dictation + two-step listening recall card
+   9.4  In-place speaker icon wave animation
+
+   Everything below is token-driven: no literal ink, card or accent colors.
+   washi (warm oat #F6F4EF + sage #6B8E78), sakura (mist #F5F7FA + periwinkle
+   #5B82E6) and tactical (0px + Volt #D4E100) therefore keep their own calm
+   character in BOTH light and dark mode. Font sizes follow the house rule
+   calc(Npx * var(--fz, 1)) so the in-app text-size control still works.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   9.1 FURIGANA TYPOGRAPHY — <ruby> / <rt>
+   Ruby always sits above and centered on its base glyph. Any container that
+   can host Japanese text gets a 2.05 line-height so the <rt> band never
+   collides with the line above (the classic clipped-ruby bug). Nothing here
+   forces a heavier color: the reading simply uses --ink3.
+   ------------------------------------------------------------------------- */
+ruby {
+  ruby-position: over;
+  ruby-align: center;
+}
+
+rt {
+  font-size: 0.54em;
+  font-weight: 500;
+  line-height: 1.08;
+  color: var(--ink3);
+  letter-spacing: 0.02em;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html.no-furigana rt { display: none !important; }
+
+/* Generous vertical rhythm wherever ruby can appear. */
+.q-stem,
+.opt-text,
+.opt-t,
+.ex-ja,
+.lesson-ex-ja,
+.wd-reveal-word,
+.ord-sentence,
+.v-word,
+.v-ex {
+  line-height: 2.05;
+}
+
+/* Large word headlines: a smaller ruby band keeps the reading inside the
+   headline's line box instead of pushing the card taller. */
+.wd-reveal-word ruby rt,
+.v-word ruby rt {
+  font-size: 0.40em;
+}
+
+/* -------------------------------------------------------------------------
+   9.2 「单词排序」 WORD-ORDERING BOARD
+   Calm info strip → Chinese meaning hint → sentence → tap-to-undo slots →
+   tactile tile tray → clear/submit actions. Tactile but never loud: all
+   surfaces are tints/borders already declared per skin.
+   ------------------------------------------------------------------------- */
+.ord-guide {
+  display: block;
+  padding: 10px 12px;
+  background: var(--volt-soft);
+  border: 1px solid var(--volt-border, var(--line-strong));
+  border-radius: var(--r-btn, 10px);
+  color: var(--ink);
+  font-size: calc(13px * var(--fz, 1));
+  line-height: 1.55;
+}
+
+.ord-zh {
+  margin: 8px 0 12px;
+  padding: 9px 11px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn, 10px);
+  color: var(--ink2);
+  font-size: calc(14px * var(--fz, 1));
+  line-height: 1.6;
+}
+
+.ord-sentence {
+  margin: 10px 0;
+  color: var(--ink);
+  font-size: calc(17px * var(--fz, 1));
+  font-weight: 600;
+}
+
+.ord-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 10px 0 14px;
+}
+
+.ord-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-btn, 12px);
+  color: var(--ink);
+  font-size: calc(15px * var(--fz, 1));
+  line-height: 1.45;
+  text-align: center;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .16s ease, border-color .16s ease,
+              transform .08s ease, opacity .16s ease;
+}
+
+.ord-slot.filled {
+  background: var(--card);
+  border: 1.5px solid var(--accent);
+  cursor: pointer; /* tap a filled slot to undo it */
+}
+
+.ord-slot.filled:active {
+  transform: scale(0.96);
+  background: var(--volt-soft);
+}
+
+.ord-slot.ok {
+  background: var(--green-bg);
+  border-style: solid;
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.ord-slot.bad {
+  background: var(--red-bg);
+  border-style: solid;
+  border-color: var(--red-border);
+  color: var(--red);
+}
+
+.ord-bank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  margin: 12px 0;
+}
+
+.ord-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-bottom: 2px solid var(--line-strong);
+  border-radius: var(--r-btn, 12px);
+  color: var(--ink);
+  font-size: calc(16px * var(--fz, 1));
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .1s ease, opacity .16s ease,
+              background-color .16s ease, border-color .16s ease;
+}
+
+.ord-tile:active {
+  transform: translateY(1px);
+  background: var(--surface-2);
+}
+
+.ord-tile.used {
+  opacity: 0.35;
+  pointer-events: none;
+  transform: scale(0.97);
+}
+
+.ord-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.ord-actions > button,
+.ord-actions > .btn {
+  flex: 1 1 0;
+  min-width: 120px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: var(--r-btn, 10px);
+  font-size: calc(15px * var(--fz, 1));
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .08s ease, background-color .16s ease,
+              border-color .16s ease, opacity .16s ease;
+}
+
+.ord-actions .ord-clear,
+.ord-actions .btn.ghost,
+.ord-actions .btn.secondary {
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  color: var(--ink2);
+}
+
+.ord-actions .ord-submit,
+.ord-actions .btn.primary {
+  background: var(--hg-volt);
+  border: 1px solid var(--hg-volt);
+  color: var(--volt-ink, #141416);
+  box-shadow: 0 2px 0 var(--hg-volt-d);
+}
+
+.ord-actions > button:active,
+.ord-actions > .btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.ord-actions > button[disabled],
+.ord-actions > .btn[disabled] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Tactical keeps its hard industrial corners in every state. */
+html[data-skin="tactical"] .ord-guide,
+html[data-skin="tactical"] .ord-slot,
+html[data-skin="tactical"] .ord-tile {
+  border-radius: 0 !important;
+}
+
+/* -------------------------------------------------------------------------
+   9.3 WORD DICTATION + TWO-STEP LISTENING RECALL
+   Step 1: listen and choose from a calm one-column stack.
+   Step 2: reveal the answer as a ruby headline without vertical clipping.
+   ------------------------------------------------------------------------- */
+.wd-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  background: var(--volt-soft);
+  border-radius: var(--r-pill, 999px);
+  color: var(--accent);
+  font-size: calc(12px * var(--fz, 1));
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.wd-meaning-hero {
+  padding: 16px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card, 14px);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: calc(22px * var(--fz, 1));
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.wd-listen-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.wd-listen-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-btn, 12px);
+  color: var(--ink);
+  font-size: calc(15px * var(--fz, 1));
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .16s ease, border-color .16s ease,
+              transform .08s ease;
+}
+
+.wd-listen-opt:active {
+  transform: scale(0.985);
+  background: var(--surface-2);
+}
+
+.wd-listen-opt.ok {
+  background: var(--green-bg);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.wd-listen-opt.bad {
+  background: var(--red-bg);
+  border-color: var(--red-border);
+  color: var(--red);
+}
+
+.wd-hint-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--ink3);
+  font-size: calc(12.5px * var(--fz, 1));
+  line-height: 1.5;
+}
+
+.wd-reveal-box {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--volt-soft);
+  border: 1px solid var(--volt-border, var(--line-strong));
+  border-radius: var(--r-card, 14px);
+  color: var(--ink);
+  line-height: 1.7;
+  text-align: center;
+  overflow: visible; /* never clip the ruby band */
+}
+
+.wd-reveal-word {
+  display: block;
+  color: var(--ink);
+  font-size: calc(24px * var(--fz, 1));
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.wd-reveal-box .wd-reveal-meaning {
+  margin-top: 4px;
+  color: var(--ink2);
+  font-size: calc(14px * var(--fz, 1));
+  line-height: 1.6;
+}
+
+.wd-reveal-box .wd-reveal-ex {
+  margin-top: 6px;
+  color: var(--ink2);
+  font-size: calc(13px * var(--fz, 1));
+  line-height: 2.05; /* room for ruby in the example sentence */
+}
+
+/* -------------------------------------------------------------------------
+   9.4 IN-PLACE SPEAKER ICON WAVE ANIMATION
+   The clicked button itself lights up (border / tint / glyph) and its pixel
+   speaker waves run a smooth, staggered opacity pulse. No layout shift, no
+   neon: --accent + --volt-soft are the skin's own calm tokens.
+   ------------------------------------------------------------------------- */
+.speak-btn.speaking,
+.mini-speak.speaking,
+.yq-ab-play.speaking,
+.wd-audio-orb.speaking,
+[data-act="speak"].speaking,
+[data-act="speakSeg"].speaking,
+[data-act="speakJaIn"].speaking,
+[data-act="wdHintAudio"].speaking {
+  border-color: var(--accent);
+  background: var(--volt-soft);
+  color: var(--accent);
+  transition: background-color .16s ease, border-color .16s ease,
+              color .16s ease, box-shadow .16s ease;
+}
+
+/* §7.2 hard-locks a yellow orb halo with !important. Re-anchor the orb to the
+   active skin so washi/sakura never inherit a neon ring. */
+html .wd-audio-orb.speaking {
+  border-color: var(--accent) !important;
+  background: var(--volt-soft);
+  box-shadow: 0 0 0 3px var(--volt-soft);
+  color: var(--accent);
+  transform: none;
+}
+
+/* Smooth staggered pulse: the four wave bars breathe in sequence. */
+.speaking .px-spk .spk-w1,
+.px-spk.playing .spk-w1 {
+  animation: yqSpkWave 1.15s ease-in-out infinite;
+  animation-delay: 0s;
+}
+
+.speaking .px-spk .spk-w2,
+.px-spk.playing .spk-w2 {
+  animation: yqSpkWave 1.15s ease-in-out infinite;
+  animation-delay: .12s;
+}
+
+.speaking .px-spk .spk-w3,
+.px-spk.playing .spk-w3 {
+  animation: yqSpkWave 1.15s ease-in-out infinite;
+  animation-delay: .24s;
+}
+
+.speaking .px-spk .spk-w4,
+.px-spk.playing .spk-w4 {
+  animation: yqSpkWave 1.15s ease-in-out infinite;
+  animation-delay: .36s;
+}
+
+/* The orb's legacy wave rules are more specific (§7.2); repeat here so the
+   orb joins the same smooth loop instead of the old stepped frames. */
+html .wd-audio-orb.speaking .px-spk .spk-w1 {
+  animation: yqSpkWave 1.15s ease-in-out infinite;
+  animation-delay: 0s;
+}
+
+html .wd-audio-orb.speaking .px-spk .spk-w2 {
+  animation: yqSpkWave 1.15s ease-in-out infinite;
+  animation-delay: .12s;
+}
+
+html .wd-audio-orb.speaking .px-spk .spk-w3 {
+  animation: yqSpkWave 1.15s ease-in-out infinite;
+  animation-delay: .24s;
+}
+
+html .wd-audio-orb.speaking .px-spk .spk-w4 {
+  animation: yqSpkWave 1.15s ease-in-out infinite;
+  animation-delay: .36s;
+}
+
+@keyframes yqSpkWave {
+  0%, 100% { opacity: 0.22; }
+  50%      { opacity: 1; }
+}
+
+/* Tactical's Volt Yellow is a fill, not a text ink. On the light tactical
+   canvas keep the Volt border/tint but render glyphs in the skin's dark ink. */
+html[data-skin="tactical"]:not([data-theme="dark"]) .wd-step-pill,
+html[data-skin="tactical"]:not([data-theme="dark"]) .speak-btn.speaking,
+html[data-skin="tactical"]:not([data-theme="dark"]) .mini-speak.speaking,
+html[data-skin="tactical"]:not([data-theme="dark"]) .yq-ab-play.speaking,
+html[data-skin="tactical"]:not([data-theme="dark"]) .wd-audio-orb.speaking,
+html[data-skin="tactical"]:not([data-theme="dark"]) [data-act="speak"].speaking,
+html[data-skin="tactical"]:not([data-theme="dark"]) [data-act="speakSeg"].speaking,
+html[data-skin="tactical"]:not([data-theme="dark"]) [data-act="speakJaIn"].speaking,
+html[data-skin="tactical"]:not([data-theme="dark"]) [data-act="wdHintAudio"].speaking {
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speaking .px-spk .spk-w1,
+  .speaking .px-spk .spk-w2,
+  .speaking .px-spk .spk-w3,
+  .speaking .px-spk .spk-w4,
+  .px-spk.playing .spk-w1,
+  .px-spk.playing .spk-w2,
+  .px-spk.playing .spk-w3,
+  .px-spk.playing .spk-w4 {
+    animation: none !important; /* must also stop the orb's legacy frames */
+    opacity: 1;
+  }
+
+  .ord-slot,
+  .ord-tile,
+  .ord-actions > button,
+  .ord-actions > .btn,
+  .wd-listen-opt {
+    transition: none;
+  }
+
+  .ord-slot.filled:active,
+  .ord-tile:active,
+  .wd-listen-opt:active {
+    transform: none;
+  }
+}
+
+/* =========================================================================
+   End of section 9 — v4.3.0 visual systems.
+   ========================================================================= */
+
+
+
+.kp { color:var(--ink); line-height:1.75; overflow-wrap:anywhere; }
+.kp details { padding:10px 12px; border-left:3px solid var(--hg-volt); background:var(--bg2); margin:8px 0; }
+.kp summary { cursor:pointer; font-weight:700; }
+.kp p,.kp small { color:var(--ink2); }
+.kp ruby,.drill-head ruby,.opt-text ruby,.ls-check ruby,.lmc-jp ruby { ruby-position:over; }
+.kp rt,.drill-head rt,.opt-text rt,.ls-check rt,.lmc-jp rt { font-size:.55em; font-weight:500; }
+.kp h3 { margin:18px 0 8px; }

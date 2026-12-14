@@ -184,7 +184,7 @@
     var raw = str(value).trim().toUpperCase().replace(/\s+/g, '');
     if (!raw) return null;
     if (raw === '0' || raw === 'ZERO' || raw === '零基础') return 'S0';
-    if (/^[1-5]$/.test(raw)) return 'N' + raw;
+    if (/^[1-5]$/.test(raw)) return STAGES[Number(raw)];
     if (/^N[1-5]$/.test(raw)) return raw;
     if (STAGES.indexOf(raw) >= 0) return raw;
     return null;
@@ -192,6 +192,8 @@
 
   function loadProfile() {
     var out = freshProfile();
+    var fallback = normalizeStage((appState().settings || {}).startStage);
+    if (fallback) out.startStage = fallback;
     var raw = null;
     try { raw = global.localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
     if (!raw) return out;
@@ -200,11 +202,11 @@
     if (!parsed || typeof parsed !== 'object') return out;
 
     var stage = normalizeStage(parsed.startStage);
-    if (stage) out.startStage = stage;
+    if (stage && (parsed.stageConfirmed !== false || parsed.lastStageUpdated > 0)) out.startStage = stage;
     if (parsed.enrolledLessons && typeof parsed.enrolledLessons === 'object' && !Array.isArray(parsed.enrolledLessons)) {
       Object.keys(parsed.enrolledLessons).forEach(function (id) {
         if (!id) return;
-        out.enrolledLessons[id] = num(parsed.enrolledLessons[id], 0) || now();
+        if (parsed.enrolledLessons[id]) out.enrolledLessons[id] = num(parsed.enrolledLessons[id], 0) || 1;
       });
     }
     if (Array.isArray(parsed.enrolledWords)) {
@@ -212,6 +214,7 @@
     }
     out.lastStageUpdated = num(parsed.lastStageUpdated, 0);
     out.stageConfirmed = parsed.stageConfirmed === true;
+    out.routeVersion = parsed.routeVersion;
     return out;
   }
 
@@ -233,6 +236,7 @@
   function saveProfile() {
     var out = {
       startStage: profile.startStage,
+      routeVersion: 1,
       stageConfirmed: !!profile.stageConfirmed,
       enrolledLessons: {},
       enrolledWords: [],
@@ -255,7 +259,7 @@
     profile.startStage = out.startStage;
     try {
       global.localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
-    } catch (e) { /* quota / private mode: stay in memory */ }
+    } catch (e) { if (YQ.toast) YQ.toast('学习阶段暂时只保存在本次会话'); }
     return out;
   }
 
@@ -757,7 +761,7 @@
     var loose = [];
     for (var i = 0; i < source.length; i++) {
       var v = source[i];
-      if (!v || !v.w || !v.r) continue;
+      if (!v || !v.w || !v.r || (v.lv || v.l) !== 'N5') continue;
       var cov = kanaCoverage(v.r, learnedMap);
       if (!cov.total) continue;
       var row = { v: v, ratio: cov.ratio, rank: i };
@@ -820,6 +824,7 @@
 
     var learned = learnedMap || buildLearnedMap(readKanaStats(), appState());
     var learnedCount = learnedCountOf(learned);
+    var stage = activeStage || computeActiveStage(learnedCount);
     var out = [];
     var seen = {};
 
@@ -828,7 +833,7 @@
     function add(raw) {
       if (full()) return;
       var v = resolveWord(raw);
-      if (!v || !v.w) return;
+      if (!v || !v.w || (stage === 'S0' && v.lv !== 'N5')) return;
       var key = wordKey(v);
       if (seen[key]) return;
       seen[key] = 1;
@@ -852,7 +857,6 @@
     }
 
     // 3) current stage + due/shaky review words.
-    var stage = activeStage || STAGES[Math.max(0, STAGES.indexOf(profile.startStage))] || 'N5';
     var level = stage === 'S0' ? 'N5' : stage;
     var stageList = stageVocab(level);
     for (var j = 0; j < stageList.length && !full(); j++) add(stageList[j]);
@@ -1056,49 +1060,21 @@
         return fallback;
       }
     }
-    grammarPoolCache[lv] = all.slice();
+    grammarPoolCache[lv] = [];
     return grammarPoolCache[lv];
   }
 
   function stageGrammarQuestions(stage, count) {
-    return shuffled(stageGrammarPool(stage)).slice(0, count || 8);
+    var quiz = global.YQ_QUIZ;
+    var pool = stageGrammarPool(stage).filter(function (q) {
+      return q.t === 'choice' && quiz && quiz.withinLevel(q, stage);
+    });
+    return shuffled(pool).slice(0, count || 8);
   }
 
   function getLessonGrammarQuestions(lesson) {
-    if (!lesson) return [];
-    var pool = stageGrammarPool(str(lesson.lv));
-    if (!pool.length) pool = questionList();
-    if (!pool.length) return [];
-
-    var terms = [];
-    var rawTerms = str(lesson.gSearch) + ' ' + str(lesson.tag) + ' ' + str(lesson.t);
-    rawTerms.split(/[\s,，、。・\/|;；:：()（）\[\]「」『』〜～~?？!！]+/).forEach(function (term) {
-      var t = str(term).trim();
-      if (t.length >= 2 && terms.indexOf(t) < 0) terms.push(t);
-    });
-    var exact = str(lesson.gSearch).trim();
-    if (exact && terms.indexOf(exact) < 0) terms.unshift(exact);
-
-    var scored = [];
-    var rest = [];
-    pool.forEach(function (q) {
-      var hay = str(q.g) + ' ' + str(q.e) + ' ' + str(q.s) + ' ' + str(q.i);
-      var score = 0;
-      if (exact && str(q.g).indexOf(exact) >= 0) score += 6;
-      terms.forEach(function (term) {
-        if (hay.indexOf(term) >= 0) score += 2;
-      });
-      if (score > 0) scored.push({ q: q, s: score });
-      else rest.push(q);
-    });
-
-    scored.sort(function (a, b) { return b.s - a.s; });
-    var out = [];
-    scored.forEach(function (row) {
-      if (out.length < 10) out.push(row.q);
-    });
-    for (var i = 0; i < rest.length && out.length < 10; i++) out.push(rest[i]);
-    return out;
+    var quiz = global.YQ_QUIZ;
+    return quiz ? quiz.lessonBankQuestions(lesson).slice(0, 10) : [];
   }
 
   function wrongGrammarQuestions(limit) {
@@ -1298,7 +1274,9 @@
     if (!id) return false;
     var state = appState();
     if (state.lessons && state.lessons[id]) return true;
-    return !!profile.enrolledLessons[id];
+    if (profile.enrolledLessons[id]) return true;
+    try { return global.localStorage.getItem('yq_unit_lesson_' + id) === '1'; }
+    catch (e) { return false; }
   }
 
   function stageLessonProgress(stage) {
@@ -1313,7 +1291,10 @@
   function computeActiveStage(learnedCount) {
     var idx = STAGES.indexOf(profile.startStage);
     if (idx < 0) idx = 0;
-    var kanaRatio = Math.min(1, num(learnedCount, 0) / 92);
+    function cleared(kind, id) {
+      try { return global.localStorage.getItem('yq_unit_' + kind + '_' + id) === '1'; }
+      catch (e) { return false; }
+    }
     var guard = 0;
 
     while (idx < STAGES.length - 1 && guard++ < 10) {
@@ -1321,10 +1302,15 @@
       var progress = stageLessonProgress(stage);
       var canAdvance;
       if (stage === 'S0') {
-        // S0 is gated by the kana bridge; later stages by lesson completion.
-        canAdvance = kanaRatio >= 0.7;
+        canAdvance = true;
+        for (var row=1;row<=8;row++) {
+          var id='s0-0'+row;
+          if (!cleared('kana',id)||!cleared('flick',id)||!cleared('words',id)) {canAdvance=false;break;}
+        }
       } else {
-        canAdvance = progress.total > 0 && progress.ratio >= 0.7;
+        canAdvance = progress.total > 0 && progress.done === progress.total && lessonsForStage(stage).every(function(l){
+          return cleared('words',l.i) && cleared('quiz',l.i);
+        });
       }
       if (!canAdvance) break;
       idx++;
@@ -1489,14 +1475,13 @@
     var quiz = global.YQ_QUIZ;
     if (!quiz || typeof quiz.startGrammar !== 'function' || !qs || !qs.length) return false;
     try {
-      quiz.startGrammar({
+      return quiz.startGrammar({
         title: title || '语法练习',
         subtitle: subtitle || '',
         questions: qs,
         level: level || '',
-        mode: mode || 'progress'
+        mode: mode || 'progress', practiceKind: 'big'
       });
-      return true;
     } catch (e) {
       return false;
     }
@@ -2811,17 +2796,19 @@
     if (action === 'kanji') { go('/kanji'); return; }
 
     if (action === 'lessonWords') {
-      if (lesson) enrollLesson(lesson.i);
-      openUnlockedWordDrill('tiles');
+      var words = lesson && lessonWords(lesson);
+      if (words && words.length && hasFn(YQ.WordDrills, 'openTiles')) {
+        YQ.WordDrills.openTiles({ level: lesson.lv === 'S0' ? 'N5' : lesson.lv, words: words, title: lesson.t });
+      } else toast('本课暂无词汇练习');
       return;
     }
     if (action === 'lessonGrammar') {
       if (!lesson) { go('/practice'); return; }
       var qs = getLessonGrammarQuestions(lesson);
-      if (!startGrammarDrill('本课语法 · ' + shortText(lesson.t, 14),
-          lesson.lv + ' · 本课相关语法', qs, lesson.lv, 'lesson')) {
-        go('/practice');
-      }
+      if (global.YQ_QUIZ) global.YQ_QUIZ.startGrammar({
+        title: '本课语法 · ' + shortText(lesson.t, 14), questions: qs, level: lesson.lv,
+        unitId: lesson.i, mode: 'lesson', practiceKind: 'micro'
+      });
       return;
     }
     if (action === 'lessonKanji') { go('/kanji'); return; }
@@ -2894,8 +2881,20 @@
   }
 
   // -------------------------------------------------------------------------
-  // export
-  // -------------------------------------------------------------------------
+  // Migrate once before the first activity. Preserve the legacy active stage,
+  // never manufacture a cleared node to satisfy the stricter new gates.
+  if (profile.routeVersion !== 1 && (profile.stageConfirmed || isExistingLearner())) {
+    var legacyIndex = Math.max(0, STAGES.indexOf(profile.startStage));
+    if (!legacyIndex && learnedCountOf(buildLearnedMap(readKanaStats(), appState())) / 92 >= 0.7) legacyIndex++;
+    while (legacyIndex > 0 && legacyIndex < STAGES.length - 1) {
+      var legacy = stageLessonProgress(STAGES[legacyIndex]);
+      if (!legacy.total || legacy.done !== legacy.total) break;
+      legacyIndex++;
+    }
+    profile.startStage = STAGES[legacyIndex];
+    profile.routeVersion = 1;
+    saveProfile();
+  }
   YQ.Progress = {
     STAGES: STAGES,
     FUNNEL_LABELS: FUNNEL_LABELS,
@@ -2908,6 +2907,7 @@
     toggleS0Sentence: toggleS0Sentence,
     runPlanStep: runPlanStep,
     enrollLesson: enrollLesson,
+    isLessonDone: isLessonDone,
     getEnrolledLessons: function () {
       var rows = [];
       Object.keys(profile.enrolledLessons || {}).forEach(function (id) {

@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import Foundation
 
 /// Serves bundled `assets/` over `yakiquiz://app/...` so WKWebView has a stable origin
 /// for `localStorage` persistence across launches with zero network dependency.
@@ -254,6 +255,34 @@ final class MainViewController: UIViewController, WKScriptMessageHandler, WKNavi
               let act = body["act"] as? String else { return }
 
         switch act {
+        case "checkRelease":
+            let id = (body["id"] as? String) ?? ""
+            guard id.range(of: "^[0-9]{1,20}$", options: .regularExpression) != nil else { return }
+            guard message.frameInfo.isMainFrame,
+                  let endpoint = URL(string: "https://api.github.com/repos/Rensama808/YakiQuiz-Mobile/releases/latest") else { return }
+            let installedVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            var request = URLRequest(url: endpoint, timeoutInterval: 14)
+            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            request.setValue("YakiQuiz-Mobile-Update-Checker", forHTTPHeaderField: "User-Agent")
+            URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
+                let status = error == nil ? ((response as? HTTPURLResponse)?.statusCode ?? 0) : 0
+                let body = data ?? Data()
+                let payload = status == 200 && body.count <= 262144 ? String(decoding: body, as: UTF8.self) : ""
+                let args: [Any] = [id, installedVersion, status, payload]
+                guard let encoded = try? JSONSerialization.data(withJSONObject: args) else { return }
+                let jsArgs = String(decoding: encoded, as: UTF8.self)
+                self?.evalJS("window.YQ && YQ.Update && YQ.Update.receive.apply(null, \(jsArgs));")
+            }.resume()
+
+        case "openRelease":
+            guard message.frameInfo.isMainFrame, let string = body["url"] as? String,
+                  let url = URL(string: string), url.host?.lowercased() == "github.com", url.scheme == "https",
+                  url.user == nil, url.password == nil, url.port == nil, url.query == nil, url.fragment == nil else { return }
+            let allowed = url.path == "/Rensama808/YakiQuiz-Mobile/releases" ||
+                url.path.range(of: "^/Rensama808/YakiQuiz-Mobile/releases/download/v?[0-9]+\\.[0-9]+\\.[0-9]+/YakiQuiz-iOS-[0-9]+\\.[0-9]+\\.[0-9]+\\.ipa$", options: .regularExpression) != nil
+            guard allowed else { return }
+            DispatchQueue.main.async { UIApplication.shared.open(url) }
+
         case "setThemeMode":
             let mode = (body["mode"] as? String) ?? "system"
             themeMode = mode

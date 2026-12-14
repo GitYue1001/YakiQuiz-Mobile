@@ -13,9 +13,9 @@
     'data/kanji.js',
     'data/grammars.js',
     'data/questions.js',
-    'data/stats.js'
+    'data/stats.js', 'atlas/sound.js', 'atlas/library.js'
   ];
-  var CODE = ['js/data.js', 'js/srs.js', 'js/progress.js', 'js/guide.js', 'js/lab.js', 'js/sfx.js', 'js/flick.js', 'js/quiz.js', 'js/write.js', 'js/kana_trace.js', 'js/kana_drills.js', 'js/word_drills.js', 'js/screens.js'];
+  var CODE = ['js/data.js', 'js/srs.js', 'js/progress.js', 'js/knowledge.js', 'js/coach.js', 'js/recall.js', 'js/backup.js', 'js/guide.js', 'js/lab.js', 'js/sfx.js', 'js/flick.js', 'js/quiz.js', 'js/write.js', 'js/kana_trace.js', 'js/kana_drills.js', 'js/word_drills.js', 'js/pitch.js', 'js/journey.js', 'js/atlas.js', 'js/mission.js', 'js/screens.js'];
   var ALL = DATA.concat(CODE);
 
   var loaded = 0;
@@ -45,6 +45,7 @@
       loaded++;
       loadAll(list, index + 1, done);
     }, function (bad) {
+      if (bad.indexOf('atlas/')===0) { loaded++; loadAll(list,index+1,done); return; }
       if (textEl) {
         textEl.innerHTML = '加载失败：' + bad + '<br>请关闭应用后重新打开';
       }
@@ -110,7 +111,7 @@
       return false;
     }
     // 3. Other bottom root tabs -> single jump cleanly back to /home
-    if (name === '/lookup' || name === '/review') {
+    if (name === '/explore' || name === '/growth' || name === '/me') {
       YQ.go('/home', true);
       return true;
     }

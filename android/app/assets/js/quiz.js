@@ -126,7 +126,49 @@
         '.q-gs-text{color:var(--ink2);font-size:calc(12.5px * var(--fz, 1));line-height:1.75;white-space:pre-wrap;}',
         '.q-gs-ex{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:9px;border:1px solid var(--line);background:var(--surface-2);font-family:var(--font-jp);font-size:calc(14px * var(--fz, 1));line-height:1.7;}',
         '.q-gs-ex>span:first-child{flex:1;}',
-        '.q-gs-close{width:100%;margin-top:12px;}'
+        '.q-gs-close{width:100%;margin-top:12px;}',
+        /* v4.3.0 — 小练习 / 大练习徽章：分段进度条上方的一行细分隔线。 */
+        '.quiz-pkind-row{display:flex;align-items:center;gap:6px;margin-top:8px;}',
+        '.quiz-pkind{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink2);font-feature-settings:"tnum";font-size:calc(10.5px * var(--fz, 1));font-weight:700;letter-spacing:.06em;line-height:1.6;white-space:nowrap;}',
+        '.quiz-pkind::before{content:"";display:block;width:5px;height:5px;background:var(--line-strong);}',
+        '.quiz-pkind.micro::before{background:var(--ink3,var(--ink2));}',
+        '.quiz-pkind.big{border-color:var(--hg-volt-d,#9EA800);background:var(--hg-volt-bg, rgba(212, 225, 0, 0.14));color:var(--ink);}',
+        '.quiz-pkind.big::before{background:var(--hg-volt);}',
+        '.quiz-quote{font-family:var(--font-jp);}',
+        /* v4.3.0 — 单词排序 · Word-Ordering Board */
+        '.qcard-ord .ord-board{margin-top:12px;display:flex;flex-direction:column;flex:1 1 auto;}',
+        '.ord-guide{padding:9px 11px;border:1px solid var(--line);border-left:3px solid var(--hg-volt);background:var(--surface-2);color:var(--ink);font-size:calc(12.5px * var(--fz, 1));font-weight:800;line-height:1.6;letter-spacing:.02em;}',
+        '.ord-zh{margin-top:8px;padding:8px 11px;border:1px dashed var(--line-strong);background:var(--card);color:var(--ink2);font-size:calc(12.5px * var(--fz, 1));line-height:1.65;}',
+        '.ord-sentence{margin-top:12px;padding:12px 10px;border:1px solid var(--line);background:var(--surface-2);font-family:var(--font-jp);font-size:calc(16px * var(--fz, 1));line-height:2.6;}',
+        /* 无空位可切分时槽位行会嵌进 .ord-sentence：去掉内层边框，避免双框。 */
+        '.ord-sentence>.ord-slots{margin-top:0;border:0;background:transparent;padding:0;}',
+        '.ord-slots{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding:10px;border:1px solid var(--line);background:var(--card);}',
+        '.ord-slot{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:44px;margin:0 2px;padding:4px 10px 4px 14px;border:1px dashed var(--line-strong);background:var(--surface-muted);color:var(--ink);font-family:var(--font-jp);font-size:calc(15px * var(--fz, 1));font-weight:700;line-height:1.5;vertical-align:middle;box-sizing:border-box;}',
+        '.ord-slot.filled{border-style:solid;border-color:var(--ink);background:var(--card);}',
+        '.ord-slot.filled:active{border-color:var(--hg-volt);background:var(--signal-tint,#F4F6DC);}',
+        '.ord-slot-num{position:absolute;top:1px;left:3px;color:var(--ink3);font-family:var(--font-mono,monospace);font-size:calc(9.5px * var(--fz, 1));font-weight:700;line-height:1;pointer-events:none;}',
+        '.ord-slot-text{display:inline-block;min-width:18px;}',
+        '.ord-slot.ok{border-color:var(--ok,var(--green));background:var(--green-bg);box-shadow:inset 0 -3px 0 0 var(--ok,var(--green));}',
+        '.ord-slot.bad{border-color:var(--bad,var(--red));background:var(--red-bg);box-shadow:inset 0 -3px 0 0 var(--bad,var(--red));}',
+        '.ord-join{color:var(--ink3);font-family:var(--font-display);font-size:calc(12px * var(--fz, 1));}',
+        '.ord-meta{margin-top:8px;color:var(--ink3);font-size:calc(11px * var(--fz, 1));line-height:1.6;}',
+        '.ord-bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:14px;}',
+        '.ord-tile{flex:0 1 auto;min-height:46px;padding:9px 14px;border:1px solid var(--line-strong);background:var(--surface-tint);color:var(--ink);font-family:var(--font-jp);font-size:calc(15.5px * var(--fz, 1));font-weight:700;line-height:1.4;box-shadow:0 2px 0 var(--line);}',
+        '.ord-tile:active{transform:translateY(1px);box-shadow:0 1px 0 var(--line);background:var(--card);}',
+        '.ord-tile.used{opacity:.38;border-style:dashed;box-shadow:none;background:var(--surface-muted);color:var(--ink3);}',
+        '.ord-actions{display:flex;align-items:stretch;gap:8px;margin-top:12px;}',
+        '.ord-btn{flex:1;min-height:48px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);font-size:calc(14px * var(--fz, 1));font-weight:800;letter-spacing:.03em;}',
+        '.ord-btn:disabled{opacity:.45;}',
+        '.ord-clear{flex:0 0 34%;color:var(--ink2);}',
+        '.ord-submit{border-color:var(--line-strong);background:var(--surface-muted);color:var(--ink3);}',
+        '.ord-submit.is-ready{border-color:#141416;background:var(--hg-volt);color:#141416;box-shadow:none;}',
+        '.ord-done{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:48px;border:1px solid var(--green-border);background:var(--green-bg);color:var(--green);font-size:calc(13px * var(--fz, 1));font-weight:800;}',
+        '.ord-exam-note{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:48px;border:1px dashed var(--line-strong);background:var(--surface-muted);color:var(--ink3);font-size:calc(12px * var(--fz, 1));font-weight:700;}',
+        '.ord-review-correct{margin-top:8px;padding:8px 10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink2);font-size:calc(12.5px * var(--fz, 1));line-height:1.9;}',
+        '.ord-review-correct>b{margin-right:6px;color:var(--ink);font-family:var(--font-display);font-size:calc(10.5px * var(--fz, 1));letter-spacing:.1em;}',
+        '.ord-chip{display:inline-block;margin:2px 1px;padding:1px 7px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);font-family:var(--font-jp);font-weight:700;}',
+        'ruby{ruby-position:over;}',
+        'rt{font-size:.52em;font-weight:600;color:var(--ink3);letter-spacing:0;}'
       ].join('\n');
       var head = global.document.head || global.document.documentElement;
       if (head) head.appendChild(style);
@@ -135,14 +177,29 @@
 
   function nowId() { return 's' + Date.now().toString(36) + Math.floor(Math.random() * 1000); }
 
+  // v4.3.0 — 小练习 / 大练习严格分家：
+  //   小练习（micro）：只留干净的选择题，star / order 一律过滤；不够 2 题时用
+  //     同级别（绝不升到更高 JLPT 级别）的选择题补足。
+  //   大练习（big）：选择题 + 真正的单词排序（order，或带 4 块 oa 的 star）；
+  //     没有 oa 的残缺 star（会退化成令人困惑的 ★ 四选一）全部过滤。
   function startGrammar(spec) {
     spec = spec || {};
     if (!spec.questions || !spec.questions.length) {
       YQ.toast('没有找到可以练习的题目');
       return false;
     }
-    var questions = enrichQuestions(spec.questions);
+    var practiceKind = spec.practiceKind || ((spec.mode === 'exam' || spec.mode === 'big') ? 'big' : 'micro');
     var originUnitId = spec.unitId || (spec.originSpec && spec.originSpec.unitId) || '';
+    var lesson = originUnitId && (global.YQ_LESSONS || []).find(function (l) { return l.i === originUnitId; });
+    var allowed = originUnitId ? lessonBankQuestions(lesson) : null;
+    var questions = enrichQuestions(spec.questions.filter(function (q) {
+      return withinLevel(q, spec.level) && (!allowed || allowed.some(function (item) { return item.i === q.i && item.g === q.g; })) &&
+        (isCleanChoiceQuestion(q) || (practiceKind === 'big' && isWordOrderQuestion(q)));
+    }));
+    if (!questions.length) {
+      YQ.toast('没有找到可以练习的题目');
+      return false;
+    }
     session = {
       id: nowId(),
       kind: 'grammar',
@@ -157,6 +214,7 @@
       requeueCount: 0,
       startedAt: Date.now(),
       mode: spec.mode || 'micro',
+      practiceKind: practiceKind,
       combo: 0,
       originSpec: null,
       result: null
@@ -166,6 +224,7 @@
       title: session.title,
       subtitle: session.subtitle,
       mode: session.mode,
+      practiceKind: practiceKind,
       unitId: originUnitId
     };
     YQ.go('/quiz', !!spec.replace);
@@ -178,7 +237,24 @@
       YQ.toast('没有可以练习的题目');
       return false;
     }
-    var questions = enrichQuestions(spec.questions);
+    var source = spec.questions;
+    if (spec.unitId) {
+      var lesson = (global.YQ_LESSONS || []).find(function (l) { return l.i === spec.unitId; });
+      var allowed = lessonDrillQuestions(lesson);
+      source = source.filter(function (q) {
+        return allowed.some(function (item) {
+          return q.head === item.q && q.answer === item.a && Array.isArray(q.options) && Array.isArray(item.o) &&
+            q.options.length === item.o.length && q.options.every(function (opt, i) { return optText(opt) === optText(item.o[i]); });
+        });
+      });
+      if (!source.length) { YQ.toast('本课暂无配套练习'); return false; }
+    }
+    var questions = enrichQuestions(source);
+    // Only full course practice gets a review slot. The count is fixed before question 1.
+    if (YQ.Recall && spec.unitId && source.length >= 2 && (!spec.mode || spec.mode==='drill')) {
+      var review = YQ.Recall.plan({lessonId:spec.unitId,excludeIds:source.map(function(q){return q.point;})});
+      if (review) questions.push(enrichQuestion(review));
+    }
     session = {
       id: nowId(),
       kind: 'drill',
@@ -197,11 +273,13 @@
       originSpec: null,
       result: null
     };
+    session.adaptive=spec.adaptive;
+    session.resume=spec.resume;
     session.originSpec = {
       level: session.level,
       title: session.title,
       subtitle: session.subtitle,
-      mode: session.mode
+      unitId: spec.unitId || '', mode: session.mode
     };
     YQ.go('/quiz', !!spec.replace);
     return true;
@@ -214,16 +292,165 @@
     return true;
   }
 
+  // v4.3.0 — 单词排序题：order 题，以及带 4 块 oa 的 star 题，都走同一套
+  // 「点词块 → 填槽位 → 确认排序」交互；answers 存的是词块下标数组。
+  function isWordOrderQuestion(q) {
+    if (!q) return false;
+    if (q.t === 'order') {
+      // order 题必须同时有词块与正确语序，否则会渲染出一块点不动的空面板。
+      return Array.isArray(q.o) && q.o.length >= 2 &&
+        Array.isArray(q.a) && q.a.length >= 2;
+    }
+    return q.t === 'star' && Array.isArray(q.oa) && q.oa.length === 4 &&
+      Array.isArray(q.o) && q.o.length >= 4;
+  }
+
+  // 干净的选择题：有 2 个以上选项的 choice 题（drill 另走自己的渲染）。
+  function isCleanChoiceQuestion(q) {
+    if (!q || q.drill || q.t !== 'choice') return false;
+    return Array.isArray(q.o) && q.o.length >= 2;
+  }
+
+  function levelNumber(level) {
+    return level === 'S0' ? 5 : (/^N[1-5]$/.test(level) ? Number(level.charAt(1)) : 0);
+  }
+
+  var syllabusKanji;
+  var syllabusWords;
+
+  function withinLevel(q, level) {
+    if (!q) return false;
+    if (!level || level === 'ALL') return true;
+    var cap = levelNumber(level);
+    if (!cap) return false;
+    var grammar = D.grammarById(q.g);
+    var tag = /^(?:jpnotes-|real-)?(n[1-5])(?:-|$)/i.exec(q.g || '');
+    var source = /^(?:jpnotes-|real-)?(n[1-5])-/i.exec(q.i || '');
+    var levels = [q.l, grammar && grammar.l, tag && tag[1].toUpperCase(), source && source[1].toUpperCase()]
+      .map(levelNumber).filter(Boolean);
+    if (!levels.length || levels.some(function (n) { return n < cap; })) return false;
+    return withinSyllabusText(q.s || '', q.o || [], cap);
+  }
+
+  function withinSyllabusText(stem, options, cap) {
+    if (!syllabusKanji) {
+      syllabusKanji = Object.create(null);
+      (global.YQ_KANJI || []).forEach(function (k) { syllabusKanji[k.c] = levelNumber(k.lv); });
+      syllabusWords = Object.create(null);
+      (D.vocab || []).forEach(function (v) {
+        var n = levelNumber(v.lv || v.l);
+        if (n) syllabusWords[v.w] = Math.max(syllabusWords[v.w] || 0, n);
+      });
+    }
+    var texts = [stem].concat(options.map(optText));
+    return options.every(function (opt) {
+      var rank = Array.isArray(opt) && levelNumber(opt[3]);
+      return !rank || rank >= cap;
+    }) && texts.every(function (text) {
+      var words = String(text).trim().match(/[\u3400-\u9fff々]{2,}/g) || [];
+      words.push(String(text).trim());
+      return !words.some(function (word) { return syllabusWords[word] && syllabusWords[word] < cap; }) &&
+        !String(text).split('').some(function (c) { return syllabusKanji[c] && syllabusKanji[c] < cap; });
+    });
+  }
+
+  function lessonDrillQuestions(lesson) {
+    var cap = lesson && levelNumber(lesson.lv);
+    if (!cap) return [];
+    if (YQ.Knowledge && lesson.lv !== 'S0') return YQ.Knowledge.practice(lesson);
+    return (lesson.quiz || []).filter(function (q) {
+      if (!q.q || !Array.isArray(q.o) || q.o.length < 2 || !Number.isInteger(q.a) || q.a < 0 || q.a >= q.o.length) return false;
+      var japanese = String(q.q).match(/[「『][^」』]*[」』]/g) || [];
+      japanese = japanese.filter(function (part) { return ZH_KANA_RE.test(part); });
+      var options = q.o.filter(function (opt) { return ZH_KANA_RE.test(optText(opt)); });
+      return withinSyllabusText(japanese.join(' '), options, cap);
+    });
+  }
+
+  function lessonBankQuestions(lesson) {
+    if (!lesson || !levelNumber(lesson.lv)) return [];
+    function form(text) { return String(text || '').replace(/[〜～~\s]/g, ''); }
+    var forms = [];
+    [lesson.gSearch].concat(lesson.grammarPoints || []).forEach(function (point) {
+      String(point || '').split('・').forEach(function (part) {
+        var key = form(part.split(/[：:]/)[0]);
+        if (key) forms.push(key);
+      });
+    });
+    var ids = Object.create(null);
+    (global.YQ_GRAMMARS || []).forEach(function (g) {
+      if (forms.indexOf(form(g.p)) >= 0 || forms.indexOf(form(g.r)) >= 0) ids[g.i] = true;
+    });
+    return (D.questions || []).filter(function (q) {
+      return ids[q.g] && isCleanChoiceQuestion(q) && withinLevel(q, lesson.lv);
+    });
+  }
+
+  // 排序题的正确语序（词块下标）：star 题用 oa，order 题用 a，二者都是
+  // q.o 的下标数组，answers 里存的也是同一套下标，逐位严格比对。
+  function orderAnswer(q) {
+    if (!q) return [];
+    if (q.t === 'star' && Array.isArray(q.oa)) return q.oa;
+    if (Array.isArray(q.a)) return q.a;
+    return [];
+  }
+
+  // 词库固定按 q.o 的原始顺序展示，绝不因为 oa 而重排：一旦重排，正确
+  // 语序就退化成 [0,1,2,3]，题库里的 oa 下标会全部错位。
+  function orderTiles(q) {
+    if (!q || !Array.isArray(q.o)) return [];
+    return q.o.map(function (opt) { return optText(opt); });
+  }
+
+  // 下标 → 词块文本。star 的 oa 与 order 的 a 都只是 q.o 的下标，
+  // 所以取文本永远走 q.o，不能拿 oa[i] 当下标二次索引。
+  function orderIndexToText(q, i) {
+    if (!q || !Array.isArray(q.o)) return '';
+    if (i === null || i === undefined || !q.o[i]) return '';
+    return optText(q.o[i]);
+  }
+
+  function orderTexts(q) {
+    return orderAnswer(q).map(function (x) { return orderIndexToText(q, x); });
+  }
+
+  var ZH_KANA_RE = /[\u3040-\u30ff]/;
+  var ZH_HAN_RE = /[\u4e00-\u9fff]/;
+
+  // 句意只接受「含汉字且不含假名」的文本，避免把引用的日文原句塞进 .ord-zh。
+  // 题库里部分译文自带「句意：/译文：」前缀，这里统一剥掉，避免与模板前缀重复。
+  function chineseHintText(s) {
+    var text = String(s == null ? '' : s).replace(/^\s+|\s+$/g, '');
+    text = text.replace(/^(?:句意|译文)\s*[：:]\s*/, '').replace(/^\s+|\s+$/g, '');
+    if (!text || ZH_KANA_RE.test(text) || !ZH_HAN_RE.test(text)) return '';
+    return text;
+  }
+
+  function reviewedZh() {
+    for (var i = 0; i < arguments.length; i++) {
+      var text = chineseHintText(arguments[i]);
+      if (text && !isPlaceholderNote(text)) return text;
+    }
+    return '';
+  }
+
   function isCorrect(q, ans) {
     if (ans === null || ans === undefined) return false;
+    // 单词排序优先于 drill 判定：只要题形是排序题，就按词块下标数组严格
+    // 逐位比对，绝不再走 drill 的单选下标逻辑。
+    if (isWordOrderQuestion(q)) return sameArray(ans, orderAnswer(q));
     // 假名/单词/课程练习用的是简化结构：{ drill: true, options, answer }
     if (q.drill) {
       var target = Array.isArray(q.answer) ? q.answer : [q.answer];
       return target.indexOf(ans) >= 0;
     }
-    if (q.t === 'order') return sameArray(ans, q.a);
     if (Array.isArray(q.a)) return q.a.indexOf(ans) >= 0;
     return q.a === ans;
+  }
+
+  // v4.3.0 — 练习题型：小练习只出干净的选择题，大练习才出单词排序。
+  function practiceKindLabel(kind) {
+    return kind === 'big' ? '大练习 · 综合实战' : '小练习 · 随堂巩固';
   }
 
   function isMicroMode() {
@@ -257,7 +484,7 @@
       var target = Array.isArray(q.answer) ? q.answer : [q.answer];
       return target.indexOf(i) >= 0;
     }
-    if (q.t === 'order') return false;
+    if (isWordOrderQuestion(q)) return false;
     if (Array.isArray(q.a)) return q.a.indexOf(i) >= 0;
     return q.a === i;
   }
@@ -315,11 +542,14 @@
   // 语法题的完整日语句：把题干空位替换成正确选项；排序/星号题直接朗读原句。
   function microSentence(q) {
     if (!q) return '';
+    // 排序题优先拼出完整正确句；即使题目同时带 drill 标记，也不能只读
+    // q.speak，否则排序复习与整句朗读会退回残缺题干。
+    if (isWordOrderQuestion(q)) return completedSentence(q) || q.s || '';
     // drill 的 head 可能是中文提问（课程练习），只有 speak/s 才是可朗读的日语。
     if (q.drill) return q.speak || q.s || '';
+    // 星号 / 排序题：按正确语序拼出的完整日语句（朗读与反馈卡都用它）。
     if (q.t === 'star') return q.s || '';
     if (!q.s) return '';
-    if (q.t === 'order') return completedSentence(q) || q.s || '';
     return completedSentence(q) || q.s || '';
   }
 
@@ -344,7 +574,7 @@
   // 词库索引：按词头 / 词头+读音 / 中文意思（首个义项）查找，惰性构建并缓存。
   var vocabIdxCache = null;
   function vocabIndex() {
-    var list = (D && D.vocab && D.vocab.length ? D.vocab : global.YQ_VOCAB) || [];
+    var list = (D && D.vocab && D.vocab.length ? D.vocab : (global.YQ_VOCAB || []));
     if (vocabIdxCache && vocabIdxCache.len === list.length) return vocabIdxCache;
     var byWord = {};
     var byMeaning = {};
@@ -397,32 +627,32 @@
 
   // 把 q.e 拆成「句意」（题目中文翻译）与其余解析行（线索/规则/…）。
   function splitExplanation(raw) {
-    var text = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n').replace(/\s+$/g, '');
-    if (!text) return { zh: '', analysis: '' };
-    var zh = '';
-    var kept = [];
-    var lines = text.split('\n');
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].replace(/^\s+|\s+$/g, '');
-      if (!line) continue;
-      var m = line.match(/^句意[：:]\s*(.*)$/);
-      if (m) {
-        if (!zh) zh = m[1].replace(/^\s+|\s+$/g, '');
-        continue;
-      }
-      kept.push(line);
-    }
-    if (!zh) {
-      var inline = text.match(/句意[：:]\s*([^\n]+)/);
-      if (inline) {
-        zh = inline[1].replace(/^\s+|\s+$/g, '');
-        for (var j = 0; j < kept.length; j++) {
-          kept[j] = kept[j].replace(/句意[：:]\s*[^\n]+/, '').replace(/^\s+|\s+$/g, '');
+    var text = String(raw || '');
+    var parts = { prompt: '', answer: '', sentence: '', analysis: '' };
+    var labels = /(?:题干译文|题目译文|题干翻译|答案译文|答案翻译|正确答案译文|整句译文|句意|译文)[：:]\s*/g;
+    var analysis = [];
+    text.split(/\r?\n/).forEach(function (line) {
+      var matches = Array.from(line.matchAll(labels));
+      if (!matches.length) { analysis.push(line); return; }
+      analysis.push(line.slice(0, matches[0].index));
+      matches.forEach(function (m, i) {
+        var value = line.slice(m.index + m[0].length, i + 1 < matches.length ? matches[i + 1].index : line.length);
+        var tail = value.search(/(?:线索|规则|解析|错项|考点)[：:]|[。！？](?=[「『])/);
+        if (tail >= 0) {
+          if (/[。！？]/.test(value.charAt(tail))) tail++;
+          analysis.push(value.slice(tail));
+          value = value.slice(0, tail);
         }
-        kept = kept.filter(function (s) { return !!s; });
-      }
-    }
-    return { zh: zh, analysis: kept.join('\n') };
+        var key = /^题/.test(m[0]) ? 'prompt' : (/答案/.test(m[0]) ? 'answer' : 'sentence');
+        var zh = reviewedZh(value);
+        if (zh) parts[key] = parts[key] || zh;
+        else analysis.push(m[0] + value);
+      });
+    });
+    var quoted = text.match(/(?:整句意为|全句意为|正确(?:顺序|语序)[：:][^。\n]+。\s*意为)\s*[「“]([^」”\n]+)[」”]/);
+    if (!parts.sentence && quoted) parts.sentence = reviewedZh(quoted[1]);
+    parts.analysis = analysis.map(function (s) { return s.trim(); }).filter(Boolean).join('\n');
+    return parts;
   }
 
   // 语法卡的一行公式：句型｜含义｜接续。
@@ -476,6 +706,7 @@
     if (Array.isArray(opt) && opt[1]) return String(opt[1]);
     var answerIdx = Array.isArray(q.answer) ? q.answer[0] : q.answer;
     var head = String(q.head || '');
+    if (q.point) return i === answerIdx ? '与本课例句对应' : '这是本课的另一条例句，请对照句意。';
     if (q.chineseOptions) {
       var v = lookupWord(head);
       var reading = String(q.reading || (v && v.r) || '');
@@ -500,13 +731,13 @@
   /**
    * 统一解析任意题目（静态题库 / 动态 drill / 历史回看）的三段式反馈：
    *   promptZh   题目中文翻译
-   *   correctText + correctZh + fullSentence  正确答案及中文意思 / 完整正确句
+   *   answerZh   有明确来源的答案译文
    *   chosenText + chosenWhy  答错时所选错项及错因
    *   analysis   考点解析（线索 + 规则 + 语法公式补充）
    */
   function parseFeedbackParts(q, ans) {
     var out = {
-      ok: false, promptZh: '', correctText: '', correctZh: '', fullSentence: '',
+      ok: false, promptZh: '', correctText: '', answerZh: '', fullSentence: '',
       chosenText: '', chosenWhy: '', analysis: '', gid: '', grammar: null
     };
     if (!q) return out;
@@ -517,25 +748,29 @@
     out.grammar = grammarFor(q);
 
     var split = splitExplanation(q.e || q.explain || q.note || q.n || '');
-    var promptZh = firstNonEmpty(q.promptZh, q.zh, q.translation, split.zh);
-    var correctZh = firstNonEmpty(q.answerZh, q.correctZh, q._word && q._word.m);
+    var filled = completedSentence(q);
+    var promptZh = reviewedZh(q.promptZh, split.prompt, q.translation, !filled && q.zh);
+    var answerZh = reviewedZh(q.answerZh, q.correctZh, split.answer);
+    var sentenceZh = reviewedZh(split.sentence, filled && q.zh);
+    if (isWordOrderQuestion(q) && !answerZh && filled) answerZh = sentenceZh;
+    if (!promptZh && !filled) promptZh = sentenceZh;
+    out.sentenceZh = sentenceZh;
     var analysis = split.analysis;
     var answered = ans !== null && ans !== undefined;
 
-    if (q.drill) {
+    if (q.drill && !isWordOrderQuestion(q)) {
       var head = String(q.head || '');
       var reading = String(q.reading || '');
-      if (q.chineseOptions) {
-        // 单词词义选择：题目译文 = 词头（读音）＋完整中文义项。
-        var v = lookupWord(head) || q._word || null;
-        var m = v ? String(v.m || '') : '';
-        if (!reading && v) reading = String(v.r || '');
-        if (!promptZh && m) promptZh = '「' + head + '」（' + reading + '）：' + m;
-        if (!correctZh && m && m !== out.correctText) correctZh = m;
-        if (!analysis) {
-          analysis = String(q.explain || '').replace(/^\s+|\s+$/g, '') ||
-            ('「' + head + '」（' + reading + '）的意思是「' + m + '」。');
-        }
+      if (q.recall) {
+        analysis = q.explain;
+        if (!out.ok && answered) out.chosenWhy='再听一次，对照题干和正确选项。';
+      } else if (q.point) {
+        analysis = q.explain;
+        if (!out.ok && answered) out.chosenWhy = '对照本课例句，注意句型和语境。';
+      } else if (q.chineseOptions) {
+        if (!answerZh) answerZh = reviewedZh(out.correctText);
+        if (!promptZh && q._word && q._word.w === head) promptZh = reviewedZh(q._word.m);
+        if (!analysis) analysis = String(q.explain || '');
         if (!out.ok && answered && q.options && q.options[ans] != null) {
           out.chosenText = optText(q.options[ans]);
           var owner = vocabIndex().byMeaning[out.chosenText];
@@ -544,52 +779,26 @@
             : '「' + out.chosenText + '」与「' + head + '」（' + reading + '）的词义不符。';
         }
       } else if (q.isKana) {
-        // 假名读音/字形：题目译文 = 音形对照说明。
-        if (!promptZh) promptZh = String(q.explain || '').replace(/^\s+|\s+$/g, '');
-        if (!promptZh) {
-          var ki = kanaIndex();
-          var target = String(q.speak || head);
-          if (ki.byKana[target]) promptZh = '「' + target + '」读作 ' + ki.byKana[target];
-          else if (ki.byRomaji[String(target).toLowerCase()]) {
-            var kp = ki.byRomaji[String(target).toLowerCase()];
-            promptZh = '读音 ' + target + ' 对应假名「' + (kp.hira || kp.kata || '') + '」';
-          }
-        }
-        if (!analysis) analysis = String(q.explain || promptZh || '').replace(/^\s+|\s+$/g, '');
+        if (!analysis) analysis = String(q.explain || '');
         if (!out.ok && answered && q.options && q.options[ans] != null) {
           out.chosenText = optText(q.options[ans]);
           out.chosenWhy = kanaChosenWhy(q, out.chosenText, out.correctText);
         }
       } else {
-        // 课程随堂练习 / 汉字词 drill：题干是中文提问时不需要翻译；
-        // 题干本身是日语词（汉字读音/词义题）时按词库合成中文译文。
-        if (!promptZh) {
-          var hw = lookupWord(head);
-          if (hw) promptZh = '「' + head + '」（' + (hw.r || reading) + '）：' + hw.m;
+        // Authored lesson questions explicitly asking for the Chinese meaning.
+        if (!answerZh && /的(?:中文)?(?:意思|含义)是[？?]?$/.test(head)) answerZh = reviewedZh(out.correctText);
+        if (!answerZh && /的正确说法是[？?]?$/.test(head)) {
+          var phrase = /^「([^」]+)」的正确说法是[？?]?$/.exec(head);
+          if (phrase) answerZh = reviewedZh(phrase[1]);
         }
-        if (!analysis) analysis = String(q.explain || '').replace(/^\s+|\s+$/g, '');
-        if (!analysis) analysis = '正确答案是「' + out.correctText + '」。对照题目与选项，记住正确用法。';
-        if (!correctZh) {
-          var lw = lookupWord(out.correctText);
-          if (lw) correctZh = clipText(lw.m, 60);
-        }
+        if (!analysis) analysis = String(q.explain || '');
         if (!out.ok && answered && q.options && q.options[ans] != null) {
           out.chosenText = optText(q.options[ans]);
           out.chosenWhy = lessonChosenWhy(q, out.chosenText, out.correctText);
         }
       }
     } else {
-      // 静态题库：正确项含义优先取选项自带的真实注释，其次词库 lookup。
-      if (!correctZh) {
-        var ci = Array.isArray(q.a) ? q.a[0] : q.a;
-        var copt = q.o && q.o[ci];
-        if (Array.isArray(copt) && !isPlaceholderNote(copt[1])) correctZh = String(copt[1]).replace(/^\s+|\s+$/g, '');
-      }
-      if (!correctZh) {
-        var cw = lookupWord(out.correctText);
-        if (cw) correctZh = clipText(cw.m, 60);
-      }
-      if (!out.ok && q.t !== 'order' && answered && q.o && q.o[ans]) {
+      if (!out.ok && !isWordOrderQuestion(q) && answered && q.o && q.o[ans]) {
         out.chosenText = optText(q.o[ans]);
         var reason = (Array.isArray(q.o[ans]) && q.o[ans][1]) ? String(q.o[ans][1]).replace(/^\s+|\s+$/g, '') : '';
         if (isPlaceholderNote(reason)) reason = '';
@@ -601,6 +810,25 @@
         }
         out.chosenWhy = reason;
       }
+      if (!out.ok && isWordOrderQuestion(q) && Array.isArray(ans) && ans.length) {
+        // 排序错误：指出第一处错位，比只给「答错了」更有信息量。
+        out.chosenText = ans.map(function (i) { return orderIndexToText(q, i); }).join('　');
+        var want = orderAnswer(q);
+        var badPos = -1;
+        for (var bi = 0; bi < want.length; bi++) {
+          if (ans[bi] !== want[bi]) { badPos = bi; break; }
+        }
+        if (badPos >= 0) {
+          out.chosenWhy = '第 ' + (badPos + 1) + ' 块应为「' +
+            orderIndexToText(q, want[badPos]) + '」，你的顺序在该位置是「' +
+            (orderIndexToText(q, ans[badPos]) || '空') + '」。';
+        } else if (ans.length < want.length) {
+          // 模拟考允许带着未排完的排序题交卷；这时不能误说「词块都用上了」。
+          out.chosenWhy = '还有 ' + (want.length - ans.length) + ' 个词块没放，正确语序见下方解析。';
+        } else {
+          out.chosenWhy = '词块都用上了，但整体语序仍不正确。';
+        }
+      }
     }
 
     // 解析太短时补充关联语法卡的一行公式（含义/接续）。
@@ -609,12 +837,17 @@
       if (gl) analysis = analysis ? analysis + '\n' + gl : gl;
     }
     if (!analysis) {
-      analysis = out.promptZh
-        ? '结合题目译文与选项辨析，记住「' + out.correctText + '」在此语境下的用法。'
-        : '正确答案是「' + out.correctText + '」。对照完整句子与选项辨析记忆。';
+      if (isWordOrderQuestion(q)) {
+        analysis = '正确语序：' + orderTexts(q).join(' → ') +
+          '。排序时先找句尾活用，再按助词（は・が・を・に・で）把词块接回句子。';
+      } else {
+        analysis = promptZh
+          ? '结合题目译文与选项辨析，记住「' + out.correctText + '」在此语境下的用法。'
+          : '正确答案是「' + out.correctText + '」。对照完整句子与选项辨析记忆。';
+      }
     }
     out.promptZh = promptZh;
-    out.correctZh = correctZh;
+    out.answerZh = answerZh;
     out.analysis = analysis;
     return out;
   }
@@ -628,8 +861,8 @@
       if (Object.prototype.hasOwnProperty.call(q, key)) copy[key] = q[key];
     }
     var parts = parseFeedbackParts(copy, null);
-    if (parts.promptZh && !copy.promptZh) copy.promptZh = parts.promptZh;
-    if (parts.correctZh && !copy.answerZh) copy.answerZh = parts.correctZh;
+    copy.promptZh = parts.promptZh;
+    copy.answerZh = parts.answerZh;
     if (copy.drill && Array.isArray(copy.options)) {
       copy.options = copy.options.map(function (opt, i) {
         if (Array.isArray(opt)) return opt;
@@ -646,7 +879,7 @@
   }
 
   // ---------------- rendering ----------------
-  var TYPE_LABEL = { choice: '选择', order: '排序', star: '星号' };
+  var TYPE_LABEL = { choice: '选择', order: '排序', star: '排序' };
 
   function sourceMeta(q) {
     if (q.st === 'jlpt') {
@@ -664,8 +897,97 @@
   var SLOT = /（\s*）|\(\s*\)|\[\s*[_＿]+\s*\]|[_＿]{2,}/g;
   var STAR_TOKEN = /\[\s*★\s*\]|★|\[\s*[_＿]+\s*\]|[_＿]{2,}|（\s*）|\(\s*\)/g;
 
+  // v4.3.0 — 振假名（furigana）。运行时没有 YQ.ruby 时按词块节奏对汉字词加 <ruby>：
+  // 读音只取词库（YQ_VOCAB / D.vocab）里的真实读音，查不到就不注音，绝不瞎拼。
+  var rubyKanaMap = null;
+  function rubyKana(word) {
+    if (!word || !/[\u4e00-\u9fff]/.test(word)) return '';
+    if (!rubyKanaMap) {
+      var map = { '私': 'わたし', '僕': 'ぼく', '俺': 'おれ' };
+      var vv = (D && D.vocab && D.vocab.length) ? D.vocab : (global.YQ_VOCAB || []);
+      if (!vv.length && D && D.VOCAB && D.VOCAB.length) vv = D.VOCAB;
+      for (var i = 0; i < vv.length; i++) {
+        var v = vv[i];
+        if (!v || !v.w || !v.r) continue;
+        if (!map[v.w]) map[v.w] = String(v.r);
+      }
+      for (var k in map) {
+        if (Object.prototype.hasOwnProperty.call(map, k)) {
+          map[k] = String(map[k]).replace(/[\s・]/g, '');
+        }
+      }
+      rubyKanaMap = map;
+    }
+    return rubyKanaMap[word] || '';
+  }
+
+  var RUBY_HAN_RE = /[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]+/g;
+
+  // 局部振假名渲染：只给词库里有读音的汉字词加注音，其余字符原样转义。
+  // 结果可直接插进 innerHTML；data-text 仍然用 YQ.esc(纯文本)，TTS 不受 <rt> 干扰。
+  function rubyHtml(s) {
+    if (s === null || s === undefined) return '';
+    var text = String(s);
+    if (global.YQ && typeof global.YQ.ruby === 'function') {
+      try { return global.YQ.ruby(text); } catch (e) { /* 回退到本地实现 */ }
+    }
+    if (!text || !/[\u4e00-\u9fff]/.test(text)) return YQ.esc(text);
+    var html = '';
+    var last = 0;
+    var m;
+    RUBY_HAN_RE.lastIndex = 0;
+    while ((m = RUBY_HAN_RE.exec(text)) !== null) {
+      if (m.index > last) html += YQ.esc(text.slice(last, m.index));
+      var kana = rubyKana(m[0]);
+      html += kana
+        ? '<ruby>' + YQ.esc(m[0]) + '<rt>' + YQ.esc(kana) + '</rt></ruby>'
+        : YQ.esc(m[0]);
+      last = m.index + m[0].length;
+    }
+    return html + YQ.esc(text.slice(last));
+  }
+
+  // 题干结构化渲染：换行、空位、★、标点继续按 YQ.formatStemSegments 的规则
+  // 处理；每个可朗读片段的正文单独走 YQ.ruby，既能注音又不丢逐段朗读。
+  var RUBY_STEM_BREAK = /\n|[A-Za-z](?=[「『])|[「」『』【】〔〕〈〉《》]|（\s*）|\(\s*\)|\[\s*[_＿]+\s*\]|[_＿]{2,}|\[\s*★\s*\]|★|[。、，．！？?!…]/g;
+
+  function rubyStemSegments(text) {
+    var html = '';
+    var offset = 0;
+    function segment(end) {
+      var value = text.slice(offset, end);
+      if (!value) return '';
+      if (!YQ.canSpeak(value, { isJa: true })) return rubyHtml(value);
+      return '<span class="tap-seg" role="button" tabindex="0" data-act="speakSeg" data-ja="1" data-text="' +
+        YQ.esc(value.replace(/^\s+|\s+$/g, '')) + '">' + rubyHtml(value) + '</span>';
+    }
+    var re = new RegExp(RUBY_STEM_BREAK.source, 'g');
+    var m;
+    while ((m = re.exec(text)) !== null) {
+      var mark = m[0];
+      if ('。、，．！？?!…'.indexOf(mark) >= 0) {
+        html += segment(m.index + mark.length);
+      } else {
+        html += segment(m.index);
+        if (mark === '\n') html += '<br>';
+        else if (mark.indexOf('★') >= 0) html += '<span class="star-slot">★</span>';
+        else if (/^[（(\[_＿]/.test(mark)) html += '<span class="blank">（　）</span>';
+        else html += YQ.esc(mark);
+      }
+      offset = m.index + mark.length;
+    }
+    return html + segment(text.length);
+  }
+
+  function rubyStemHtml(raw) {
+    var text = String(raw == null ? '' : raw);
+    if (!text) return '';
+    return rubyStemSegments(text);
+  }
+
   // JLPT 「星号」题：三个空位 + 一个 ★，统一渲染成同一基线上的下划线槽位。
-  // 文本片段仍然交给 YQ.formatStemSegments，保留逐段朗读（data-act="speakSeg"）。
+  // 文本片段仍然交给 rubyStemSegments / rubyStemHtml，保留逐段朗读
+  // （data-act="speakSeg"）与振假名。
   function starStemHtml(raw) {
     var text = String(raw || '');
     var html = '';
@@ -673,18 +995,23 @@
     var re = new RegExp(STAR_TOKEN.source, 'g');
     var m;
     while ((m = re.exec(text)) !== null) {
-      if (m.index > last) html += YQ.formatStemSegments(text.slice(last, m.index));
+      if (m.index > last) html += rubyStemHtml(text.slice(last, m.index));
       html += m[0].indexOf('★') >= 0
         ? '<span class="star-mark">★</span>'
         : '<span class="star-slot" aria-label="空位"></span>';
       last = m.index + m[0].length;
     }
-    if (last < text.length) html += YQ.formatStemSegments(text.slice(last));
+    if (last < text.length) html += rubyStemHtml(text.slice(last));
     return html;
   }
 
   function stemHtml(q) {
-    return q && q.t === 'star' ? starStemHtml(q.s) : YQ.formatStemSegments(q.s);
+    if (!q) return '';
+    // 单词排序题由 Word-Ordering Board 画带槽位的句子，这里不再重复渲染题干；
+    // 其余题目统一走振假名渲染。
+    if (isWordOrderQuestion(q)) return '';
+    var s = YQ.Knowledge && !/読み方|読みますか|よみかた/.test(q.p||'') ? YQ.Knowledge.surface(q.s) : q.s;
+    return q.t === 'star' ? starStemHtml(s) : rubyStemHtml(s);
   }
 
   function mixedRow(text, cls, buttonClass, label, elementClass) {
@@ -695,7 +1022,9 @@
 
   function promptHtml(text) {
     if (!text) return '';
-    return '<div class="prompt-row"><div class="prompt">' + YQ.formatInlineQuotes(text, { isJa: true }) + '</div>' +
+    var hasKana = /[\u3041-\u3096\u30A1-\u30FA]/.test(String(text));
+    var body = hasKana ? rubyHtml(text) : YQ.formatInlineQuotes(text, { isJa: true });
+    return '<div class="prompt-row"><div class="prompt">' + body + '</div>' +
       YQ.speechButton('mini-speak', '朗读题目指示', text, { isJa: true }) + '</div>';
   }
 
@@ -712,19 +1041,29 @@
       isKana: q.isKana, reading: q.reading, isJa: !!q.speak, mixed: !q.speak
     });
     return '<div class="drill-head' + (q.small || review ? ' small' : '') + '">' +
-      (q.speak ? YQ.esc(q.head) : YQ.formatInlineQuotes(q.head)) + ((q.head !== '🎧' || review) ? audio : '') +
+      (q.speak ? rubyHtml(q.head) : YQ.formatInlineQuotes(q.head)) + ((q.head !== '🎧' || review) ? audio : '') +
       (review ? '' : audioPillsHtml()) + '</div>';
   }
 
   function completedSentence(q) {
-    if (q.t === 'order') {
-      var ordered = (q.a || []).map(function (i) { return optText(q.o[i]); });
-      var slots = (q.s.match(SLOT) || []).length;
-      if (slots === ordered.length) return q.s.replace(SLOT, function () { return ordered.shift(); });
-      if (slots === 1) return q.s.replace(SLOT, function () { return ordered.join(''); });
+    if (isWordOrderQuestion(q)) {
+      var ordered = orderTexts(q);
+      var src = String(q.s || '');
+      if (!ordered.length) return src;
+      var re = new RegExp(STAR_TOKEN.source, 'g');
+      if ((src.match(re) || []).length === ordered.length) {
+        var fill = ordered.slice();
+        return src.replace(re, function () { return fill.shift(); });
+      }
+      var slots = (src.match(SLOT) || []).length;
+      if (slots === ordered.length) {
+        var fill2 = ordered.slice();
+        return src.replace(SLOT, function () { return fill2.shift(); });
+      }
+      if (slots === 1) return src.replace(SLOT, function () { return ordered.join(''); });
       return ordered.join('');
     }
-    if (q.t === 'choice' && (q.s.match(SLOT) || []).length) {
+    if (q.t === 'choice' && q.s && (q.s.match(SLOT) || []).length) {
       return q.s.replace(SLOT, function () { return correctText(q); });
     }
     return '';
@@ -739,8 +1078,8 @@
   function optNote(opt) {
     if (!Array.isArray(opt)) return null;
     var parts = [];
-    if (opt[1]) parts.push('含义：' + opt[1]);
-    if (opt[2]) parts.push('用法：' + opt[2]);
+    if (!isPlaceholderNote(opt[1])) parts.push(opt[1]);
+    if (!isPlaceholderNote(opt[2])) parts.push(opt[2]);
     if (opt[3]) parts.push(opt[3]);
     if (opt[4]) parts.push(opt[4] + '频');
     return parts.length ? parts.join(' · ') : null;
@@ -761,7 +1100,7 @@
     return '<div class="opt-row"><button type="button" class="' + cls +
       '" data-act="quizSelect" data-i="' + i + '" aria-pressed="' + (checked ? 'true' : 'false') + '">' +
       '<span class="opt-mark">' + mark + '</span>' +
-      '<span class="opt-text">' + YQ.esc(text) + '</span></button>' +
+      '<span class="opt-text">' + (q.chineseOptions ? YQ.esc(text) : rubyHtml(q.point ? YQ.Knowledge.surface(text) : text)) + '</span></button>' +
       (q.chineseOptions ? '' : YQ.speechButton('opt-speak', '朗读选项', text, { isJa: !q.drill, isKana: q.isKana })) + '</div>';
   }
 
@@ -781,30 +1120,34 @@
 
   // Block 1 — 题目译文（中文翻译，始终在可用时展示）。
   function fbZhBlockHtml(parts) {
-    if (!parts.promptZh) return '';
-    return '<div class="q-fb-block q-fb-zh"><b>题目译文</b>' +
-      '<div class="q-fb-text">' + YQ.formatInlineQuotes(parts.promptZh) + '</div></div>';
+    function row(label, text) {
+      return text ? '<div class="q-fb-block q-fb-zh"><b>' + label + '</b><div class="q-fb-text">' +
+        YQ.formatInlineQuotes(text) + '</div></div>' : '';
+    }
+    return row('题目译文', parts.promptZh) + row('答案译文', parts.answerZh) +
+      (parts.sentenceZh !== parts.promptZh && parts.sentenceZh !== parts.answerZh ? row('完整句译文', parts.sentenceZh) : '');
   }
 
   // Block 2 — 答案与错项辨析：正确答案（含中文意思）+ 完整正确句 + 错项错因。
   function fbDiffBlockHtml(parts, q) {
     var right = '<div class="q-fb-right-pick"><b>正确答案</b>：<span class="q-fb-pick-text">' +
-      YQ.esc(parts.correctText) + '</span>' +
-      (parts.correctZh ? '（<span class="q-fb-pick-zh">' + YQ.formatInlineQuotes(parts.correctZh) + '</span>）' : '') +
+      (q && q.chineseOptions ? YQ.esc(parts.correctText) : rubyHtml(parts.correctText)) + '</span>' +
       '</div>';
     var sentence = '';
     var fs = parts.fullSentence;
     // drill 的完整句就是词头本身时不再重复展示（drillHead 已呈现）。
     if (fs && !(q && q.drill && fs === String(q.head || ''))) {
       sentence = '<div class="q-fb-sentence"><div class="q-fb-sentence-text">' +
-        YQ.formatStemSegments(fs) + '</div>' +
+        rubyStemHtml(fs) + '</div>' +
         YQ.speechButton('mini-speak', '朗读正确整句', fs, {
           isJa: true, reading: q && q.reading, isKana: !!(q && q.isKana)
         }) + '</div>';
     }
     var wrong = '';
     if (parts.chosenText) {
-      wrong = '<div class="q-fb-wrong-pick"><b>你选了「' + YQ.esc(parts.chosenText) + '」</b>：' +
+      // 与正确答案一侧保持一致：日语选项/排序词块带振假名，中文选项保持纯文本。
+      var chosenHtml = (q && q.chineseOptions) ? YQ.esc(parts.chosenText) : rubyHtml(parts.chosenText);
+      wrong = '<div class="q-fb-wrong-pick"><b>你选了「' + chosenHtml + '」</b>：' +
         YQ.formatInlineQuotes(parts.chosenWhy || '与题目要求不符。') + '</div>';
     }
     return '<div class="q-fb-block q-fb-diff"><b>答案与错项辨析</b>' + right + sentence + wrong + '</div>';
@@ -839,9 +1182,10 @@
     var ok = parts.ok;
     var status = ok
       ? '<b class="q-micro-status ok">✓ 回答正确</b>'
-      : '<b class="q-micro-status bad">✗ 答错了 · 正确答案：' + YQ.esc(parts.correctText) + '</b>';
+      : '<b class="q-micro-status bad">✗ 答错了 · 正确答案：' +
+        (q && q.chineseOptions ? YQ.esc(parts.correctText) : rubyHtml(parts.correctText)) + '</b>';
     var head = '<div class="q-micro-head">' + status +
-      microListenHtml(q, parts, ok ? '朗读整句' : '朗读正确整句') + '</div>' +
+      microListenHtml(q, parts, q.recall ? '重听题目' : ok ? '朗读整句' : '朗读正确整句') + '</div>' +
       '<div class="q-micro-audio">' + audioPillsHtml() + '</div>';
     if (!ok) {
       // 答错：三段式学习卡立即完整展开，绝不折叠。
@@ -849,54 +1193,157 @@
         fbZhBlockHtml(parts) + fbDiffBlockHtml(parts, q) + fbRuleBlockHtml(parts) + '</div>';
     }
     // 答对：保持轻快 —— 一行题目译文 + 可折叠的完整解析与译文。
-    var zhLine = parts.promptZh
-      ? '<div class="q-fb-zh-line"><b>题目译文</b>' + YQ.formatInlineQuotes(clipText(parts.promptZh, 60)) + '</div>'
-      : '';
-    var deepBody = fbZhBlockHtml(parts) + fbDiffBlockHtml(parts, q) + fbRuleBlockHtml(parts);
+    var zhLine = fbZhBlockHtml(parts);
+    var deepBody = fbDiffBlockHtml(parts, q) + fbRuleBlockHtml(parts);
     var details = deepBody
-      ? '<details class="q-deep-exp">' +
+      ? '<details class="q-deep-exp"' + (isWordOrderQuestion(q) ? ' open' : '') + '>' +
         '<summary><span>查看完整解析与译文</span><span class="q-deep-chev">▾</span></summary>' +
         '<div class="q-deep-body">' + deepBody + '</div></details>'
       : '';
     return '<div class="q-micro-fb ok">' + head + zhLine + details + '</div>';
   }
 
-  function orderChip(q, i, position) {
-    var text = optText(q.o[i]);
-    return '<span class="chip-wrap"><button type="button" class="chip-word' + (position ? ' picked' : '') +
-      '" data-act="' + (position ? 'orderUnpick' : 'orderPick') + '" data-i="' + i + '">' +
-      (position ? '<em>' + position + '</em>' : '') + YQ.esc(text) + '</button>' +
-      YQ.speechButton('chip-speak', '朗读词语', text, { isJa: true }) + '</span>';
+  // ---------------- v4.3.0 单词排序 · Word-Ordering Board ----------------
+  // q.t === 'order' 与带 oa 的 star 题共用同一块交互面板：
+  //   题句（空位换成编号槽位）→ 词库（可点词块）→ 清空重排 / 确认排序。
+  // answers 存的是「词块下标数组」，长度等于 orderSlotCount(q) 才算排完。
+  var ORD_SLOT_COUNT = 4;
+
+  function orderSlotCount(q) {
+    if (q && q.t === 'star' && Array.isArray(q.oa)) return q.oa.length;
+    // order 题以正确语序的下标数（q.a）为准；词库可能多一块干扰词。
+    if (q && q.t === 'order' && Array.isArray(q.a) && q.a.length) return q.a.length;
+    if (q && Array.isArray(q.o) && q.o.length) return q.o.length;
+    return ORD_SLOT_COUNT;
+  }
+
+  // 题句按槽位数切成 N+1 段；空位数不匹配时返回 null，改用纯槽位行。
+  function orderSentenceParts(q) {
+    var src = String((q && q.s) || '');
+    if (!src) return null;
+    var count = (src.match(new RegExp(STAR_TOKEN.source, 'g')) || []).length;
+    if (count !== orderSlotCount(q)) return null;
+    var parts = [];
+    var last = 0;
+    var re = new RegExp(STAR_TOKEN.source, 'g');
+    var m;
+    while ((m = re.exec(src)) !== null) {
+      parts.push(src.slice(last, m.index));
+      last = m.index + m[0].length;
+    }
+    parts.push(src.slice(last));
+    return parts;
+  }
+
+  function orderText(q, pos) {
+    var ans = session ? session.answers[session.index] : null;
+    if (!Array.isArray(ans) || ans[pos] === null || ans[pos] === undefined) return '';
+    return orderIndexToText(q, ans[pos]);
+  }
+
+  function orderSlotHtml(q, pos, locked) {
+    if (pos >= orderSlotCount(q)) return '';
+    var text = orderText(q, pos);
+    var num = String(pos + 1);
+    var cls = 'ord-slot';
+    if (text) {
+      cls += ' filled';
+      // 提交后逐位比对：位置对 → .ok，位置错 → .bad。
+      // 比对的是词块下标而不是文本，重复词块（如两个「の」）也不会误判。
+      var picked = session ? session.answers[session.index] : null;
+      var pickedIdx = Array.isArray(picked) ? picked[pos] : null;
+      if (locked) cls += pickedIdx === orderAnswer(q)[pos] ? ' ok' : ' bad';
+    } else if (locked) {
+      cls += ' bad';
+    }
+    return '<button type="button" class="' + cls + '"' +
+      (text && !locked ? ' data-act="orderRemoveSlot" data-pos="' + pos + '"' : '') +
+      ' aria-label="第 ' + num + ' 个位置">' +
+      '<span class="ord-slot-num">' + num + '</span>' +
+      '<span class="ord-slot-text">' + (text ? rubyHtml(text) : '') + '</span>' +
+      '</button>';
+  }
+
+  function orderSlotRowHtml(q, locked) {
+    var slots = orderSlotCount(q);
+    var html = '';
+    for (var i = 0; i < slots; i++) {
+      if (i > 0) html += '<span class="ord-join">·</span>';
+      html += orderSlotHtml(q, i, locked);
+    }
+    return '<div class="ord-slots" role="group" aria-label="句子槽位，依次点选词块填入">' + html + '</div>';
+  }
+
+  function orderSentenceHtml(q, locked) {
+    var parts = orderSentenceParts(q);
+    // 题句里没有可替换的空位时，仍把槽位行放进 .ord-sentence，
+    // 保证排序面板始终有稳定的「句子区 + 编号槽位」结构。
+    if (!parts) return '<div class="ord-sentence">' + orderSlotRowHtml(q, locked) + '</div>';
+    var html = '';
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i]) html += rubyStemHtml(parts[i]);
+      if (i < parts.length - 1) html += orderSlotHtml(q, i, locked);
+    }
+    return '<div class="ord-sentence" aria-label="待排序的日语句子">' + html + '</div>';
+  }
+
+  function orderBankHtml(q) {
+    var ans = session ? session.answers[session.index] : null;
+    var picked = Array.isArray(ans) ? ans : [];
+    var tiles = orderTiles(q);
+    if (!tiles.length) return '<div class="ord-bank" id="ord-bank"></div>';
+    var html = '';
+    for (var i = 0; i < tiles.length; i++) {
+      var used = picked.indexOf(i) >= 0;
+      html += '<button type="button" class="ord-tile' + (used ? ' used' : '') + '"' +
+        ' data-act="orderPickTile" data-i="' + i + '"' +
+        (used ? ' disabled aria-disabled="true"' : '') +
+        '>' + rubyHtml(tiles[i]) + '</button>';
+    }
+    return '<div class="ord-bank" id="ord-bank" role="group" aria-label="词块，按正确语序依次点击">' + html + '</div>';
+  }
+
+  function orderActionsHtml(q, locked) {
+    var ans = session ? session.answers[session.index] : null;
+    var full = Array.isArray(ans) && ans.length === orderSlotCount(q);
+    var clear = '<button type="button" class="ord-btn ord-clear" data-act="orderClear"' +
+      ((!ans || !ans.length || locked) ? ' disabled' : '') + '>清空重排</button>';
+    if (locked) {
+      return '<div class="ord-actions">' + clear +
+        '<span class="ord-done">已提交 ✓</span></div>';
+    }
+    // 模拟考不即时判分：不显示「确认排序」，交卷时统一计分。
+    if (session && session.mode === 'exam') {
+      return '<div class="ord-actions">' + clear +
+        '<span class="ord-exam-note">交卷时统一计分</span></div>';
+    }
+    return '<div class="ord-actions">' + clear +
+      '<button type="button" class="ord-btn ord-submit' + (full ? ' is-ready' : '') +
+      '" data-act="orderSubmit"' + (full ? '' : ' disabled') + '>确认排序</button></div>';
   }
 
   function renderOrder(q, ans) {
-    var picked = Array.isArray(ans) ? ans : [];
-    var pool = q.o.map(function (o, i) { return i; }).filter(function (i) { return picked.indexOf(i) < 0; });
-    var build = '';
-    if (picked.length) {
-      build = picked.map(function (idx, pos) {
-        return orderChip(q, idx, pos + 1);
-      }).join('');
-    } else {
-      build = '<span class="order-hint">按正确顺序点选下面的词语</span>';
-    }
-    var poolHtml = pool.map(function (idx) {
-      return orderChip(q, idx);
-    }).join('');
-    return '' +
-      '<div class="order-build" id="order-build">' + build + '</div>' +
-      '<div class="order-pool" id="order-pool">' + poolHtml + '</div>';
+    var locked = isMicroMode() && isCurrentLocked();
+    return '<div class="ord-board" id="ord-board">' +
+      '<div class="ord-guide">单词排序 · 按正确语序依次点击下方词块，拼出完整日语句子</div>' +
+      orderSentenceHtml(q, locked) +
+      (!orderSentenceParts(q) ? '<div class="ord-meta">点下有编号的槽位可撤回词块 · 词块全部放好后再确认</div>' : '') +
+      orderBankHtml(q) +
+      orderActionsHtml(q, locked) +
+      '</div>';
   }
 
   // 回炉题卡顶部的冷静提示条：做对剩余错题即可通关。
   function retryBannerHtml(q) {
+    if (q && q.adapt) return '<div class="q-retry-banner">'+YQ.esc(q.adapt.label)+'</div>';
+    if (q && q.recall) return '<div class="q-retry-banner">随课复习 · '+YQ.esc(q.recall.type)+' · '+YQ.esc(q.recall.source)+'　不影响通关</div>';
     if (!q || !q._requeue) return '';
     return '<div class="q-retry-banner">错题回炉 · 做对剩余错题即可通关！</div>';
   }
 
   function questionHtml(q, ans, index, total) {
     var locked = isMicroMode() && isCurrentLocked();
-    if (q.drill) {
+    if (q.drill && !isWordOrderQuestion(q)) {
       return '<div class="qcard drill">' +
         retryBannerHtml(q) +
         drillHead(q, false) +
@@ -916,7 +1363,7 @@
       '<span class="src-tag ' + meta.cls + '">' + YQ.esc(meta.label) + '</span>';
 
     var body;
-    if (q.t === 'order') {
+    if (isWordOrderQuestion(q)) {
       body = renderOrder(q, ans);
     } else {
       body = '<div class="options">' + q.o.map(function (opt, i) {
@@ -924,11 +1371,13 @@
       }).join('') + '</div>';
     }
 
-    return '<div class="qcard">' +
+    // 排序题：词块在 Board 里拼句，不再重复整句题干与「朗读完整题干」。
+    var wordOrder = isWordOrderQuestion(q);
+    return '<div class="qcard' + (wordOrder ? ' qcard-ord' : '') + '">' +
       retryBannerHtml(q) +
-      '<div class="qmeta">' + badges + YQ.speechButton('q-speak', '朗读完整题干', q.s, { isJa: true }) + '</div>' +
-      '<div class="stem' + (q.t === 'star' ? ' star' : '') + '">' + stemHtml(q) + '</div>' +
-      promptHtml(q.p) +
+      '<div class="qmeta">' + badges + (wordOrder ? '' : YQ.speechButton('q-speak', '朗读完整题干', q.s, { isJa: true })) + '</div>' +
+      (wordOrder ? '' : '<div class="stem' + (q.t === 'star' ? ' star' : '') + '">' + stemHtml(q) + '</div>') +
+      (wordOrder ? '' : promptHtml(q.p)) +
       body +
       microFeedbackHtml(q, ans) +
       '</div>';
@@ -936,7 +1385,9 @@
 
   function isAnswered(q, ans) {
     if (!q) return false;
-    if (q.t === 'order') return Array.isArray(ans) && ans.length === q.o.length;
+    if (isWordOrderQuestion(q)) {
+      return Array.isArray(ans) && ans.length > 0 && ans.length === orderSlotCount(q);
+    }
     return ans !== null && ans !== undefined;
   }
 
@@ -969,23 +1420,40 @@
     var last = session.index === session.questions.length - 1;
     var micro = session.mode !== 'exam';
     var locked = micro && isCurrentLocked();
-    var orderFull = !!(q.t === 'order' && Array.isArray(ans) && ans.length === q.o.length);
+    var wordOrder = isWordOrderQuestion(q);
+    var orderFull = !!(wordOrder && Array.isArray(ans) && ans.length === orderSlotCount(q));
     var ready;
     if (micro) {
-      ready = q.t === 'order' ? (locked || orderFull) : (locked && ans !== null);
+      ready = wordOrder ? (locked || orderFull) : (locked && ans !== null);
     } else {
-      ready = ans !== null && !!(q.drill || q.t === 'choice' || q.t === 'star');
+      // 模拟考的排序题要等整句排满才算「可交卷」；只放了几块时
+      // 不能让底栏提前显示 is-ready（quizSubmit 会按 isAnswered 拦下）。
+      ready = wordOrder ? orderFull : (ans !== null && !!(q.drill || q.t === 'choice'));
     }
+    // 排序题的「确认排序」在 Board 的动作栏里，底栏给「下一题 / 完成本局」。
     var primary;
-    if (micro && q.t === 'order' && orderFull && !locked) {
-      primary = '<button class="btn primary is-ready" data-act="quizConfirmOrder">确认排序 ✓</button>';
+    if (micro && wordOrder && !locked) {
+      // 排序板内已有「清空重排 / 确认排序」，底栏统一显示置灰的「完成本局 / 下一题」避免按钮重复。
+      primary = last
+        ? '<button class="btn primary" data-act="quizSubmit" disabled>完成本局 ✓</button>'
+        : '<button class="btn primary" data-act="quizNext" disabled>下一题 →</button>';
     } else if (last) {
       primary = '<button class="btn primary' + (ready ? ' is-ready' : '') + '" data-act="quizSubmit">' +
         (micro ? '完成本局 ✓' : '提交交卷 ✓') + '</button>';
     } else {
       primary = '<button class="btn primary' + (ready ? ' is-ready' : '') + '" data-act="quizNext">下一题 →</button>';
     }
+    if (session.adaptive && last) primary='<button class="btn primary'+(ready?' is-ready':'')+'" data-act="quizSubmit"'+(ready?'':' disabled')+'>'+(ready?'继续学习 →':'下一题 →')+'</button>';
     return '<button class="btn ghost" data-act="quizPrev"' + (session.index === 0 ? ' disabled' : '') + '>上一题</button>' + primary;
+  }
+
+  // 顶部一行细分隔线下面的题型徽章：小练习 · 随堂巩固 / 大练习 · 综合实战。
+  // 语法练习以外的 drill 不显示。
+  function practiceBadgeHtml() {
+    if (!session || session.kind !== 'grammar') return '';
+    var kind = session.practiceKind === 'big' ? 'big' : 'micro';
+    return '<div class="quiz-pkind-row"><span class="quiz-pkind ' + kind + '">' +
+      YQ.esc(practiceKindLabel(kind)) + '</span></div>';
   }
 
   function renderQuiz() {
@@ -1006,11 +1474,12 @@
           '<button type="button" class="quiz-guide" data-act="openPageGuide">引导</button>' +
           '<button class="quiz-exit" data-act="quizExit">退出</button>' +
         '</div>' +
+        practiceBadgeHtml() +
         segBarHtml() +
       '</div>' +
       '<div class="quiz-body" id="quiz-body">' +
         questionHtml(q, ans, session.index, total) +
-        (!q.drill ? '<div class="q-speak-row">' + YQ.speechButton('speak-line', '朗读完整题干', q.s, { isJa: true, showLabel: true }) + audioPillsHtml() + '</div>' : '') +
+        (!q.drill && !isWordOrderQuestion(q) ? '<div class="q-speak-row">' + YQ.speechButton('speak-line', '朗读完整题干', q.s, { isJa: true, showLabel: true }) + audioPillsHtml() + '</div>' : '') +
       '</div>' +
       '<div class="quiz-foot hg-quiz-foot">' + footButtonsHtml(q, ans) + '</div>';
 
@@ -1019,10 +1488,13 @@
       immersive: true,
       after: function () {
         var body = document.getElementById('quiz-body');
-        if (q.autoSpeak && q.speak) {
+        // 单词排序题不能自动朗读 q.speak：那通常就是完整正确句，会直接泄题；
+        // 其余题型把自动朗读绑定到页面上的扬声器按钮，保证原位动画。
+        if (!isWordOrderQuestion(q) && q.autoSpeak && q.speak) {
           setTimeout(function () {
-            if (body && body.isConnected && !body.querySelector('.speaking')) {
-              YQ.speak(q.speak, { isKana: q.isKana, reading: q.reading, isJa: !!q.speak, el: body.querySelector('.q-speak, .speak-line') });
+            var speakEl = body && body.querySelector('.q-speak, .speak-line');
+            if (body && body.isConnected && speakEl && !body.querySelector('.speaking')) {
+              YQ.speak(q.speak, { isKana: q.isKana, reading: q.reading, isJa: !!q.speak, el: speakEl });
             }
           }, 260);
         }
@@ -1072,7 +1544,7 @@
     if (existing) {
       if (existing.parentNode) existing.parentNode.replaceChild(node, existing);
     } else {
-      var anchor = q && q.t === 'order' ? body.querySelector('.order-pool') : body.querySelector('.options');
+      var anchor = q && isWordOrderQuestion(q) ? body.querySelector('.ord-board') : body.querySelector('.options');
       if (anchor && anchor.parentNode) {
         anchor.parentNode.insertBefore(node, anchor.nextSibling);
       } else {
@@ -1104,15 +1576,15 @@
     var body = document.getElementById('quiz-body');
     if (!body) return;
     var locked = isMicroMode() && isCurrentLocked();
-    if (q.t === 'order') {
+    if (isWordOrderQuestion(q)) {
+      // 排序板只重画整块 Board（槽位 / 词块 used 状态 / 确认按钮可用性）。
       var card = body.querySelector('.qcard');
-      if (card) {
-        var old = card.querySelector('.order-build');
-        var oldPool = card.querySelector('.order-pool');
+      var oldBoard = body.querySelector('.ord-board');
+      if (card && oldBoard) {
         var tmp = document.createElement('div');
         tmp.innerHTML = renderOrder(q, ans);
-        if (old) card.replaceChild(tmp.querySelector('.order-build'), old);
-        if (oldPool) card.replaceChild(tmp.querySelector('.order-pool'), oldPool);
+        var newBoard = tmp.firstChild;
+        if (newBoard) card.replaceChild(newBoard, oldBoard);
       }
     } else {
       var opts = body.querySelectorAll('.opt');
@@ -1172,7 +1644,17 @@
     setTimeout(function () {
       if (!session || session.id !== sid || session.index !== idx) return;
       try {
-        var p = YQ.speak(fullSentence, { isJa: true });
+        // 用页面上的整句朗读按钮做原位动效；排序题没有题干按钮，
+        // 就落在反馈卡里的「朗读整句」上，避免声音与界面脱节。
+        var body = document.getElementById('quiz-body');
+        var btn = body ? body.querySelector('.q-micro-listen') : null;
+        if (!btn && body) btn = body.querySelector('.q-speak, .speak-line');
+        // 整句朗读必须绑定到页面上的扬声器按钮，保证动画原位播放；
+        // 找不到可见按钮就放弃这一次朗读，绝不让 TTS 脱离界面。
+        if (!btn) return;
+        var current=session.questions[idx];
+        if (body.querySelector('.speaking') || !btn.isConnected) return;
+        var p = YQ.speak(fullSentence, { isJa: true, el: btn, isKana:!!current.isKana, reading:current.reading||'' });
         if (p && typeof p.catch === 'function') p.catch(function () {});
       } catch (e) { /* TTS must never block answering */ }
     }, 140);
@@ -1184,9 +1666,21 @@
     var q = session.questions[index];
     var ans = session.answers[index];
     if (!q || ans === null || ans === undefined || session.locked[index]) return false;
-    if (q.t === 'order' && (!Array.isArray(ans) || ans.length !== q.o.length)) return false;
+    if (isWordOrderQuestion(q) && (!Array.isArray(ans) || ans.length !== orderSlotCount(q))) return false;
     session.locked[index] = true;
     var ok = isCorrect(q, ans);
+    if(session.adaptive && q.adapt){
+      session.adaptive.answer(q,ok);
+      if(!q.adapt.retry)YQ.recordStudy(1,ok?1:0);
+      if(index===session.questions.length-1){
+        try{
+          var next=session.adaptive.next();
+          if(next){session.questions.push(enrichQuestion(next));session.answers.push(null);session.locked.push(false);}
+        }catch(err){console.warn('Continuing to lesson',err);}
+      }
+    }
+    if (q.recall && !session.preview) YQ.Recall.answer(q,ok);
+    if (q.point && !q._requeue && !session.preview) YQ.Knowledge.evidence(q.point,ok);
     if (ok) {
       session.combo = (session.combo || 0) + 1;
       if (global.YQ_SFX && global.YQ_SFX.correct) {
@@ -1197,7 +1691,7 @@
       if (global.YQ_SFX && global.YQ_SFX.wrong) {
         try { global.YQ_SFX.wrong(); } catch (e) { /* audio never blocks */ }
       }
-      requeueWrong(q, index);
+      if (!q.recall && !session.preview && !session.adaptive) requeueWrong(q, index);
     }
     YQ.haptic(12);
     repaint();
@@ -1209,7 +1703,7 @@
     if (!session) return;
     var i = parseInt(el.getAttribute('data-i'), 10);
     var q = session.questions[session.index];
-    if (!q || q.t === 'order') return;
+    if (!q || isWordOrderQuestion(q)) return;
     if (session.mode !== 'exam' && isCurrentLocked()) return;
     session.answers[session.index] = i;
     if (session.mode === 'exam') {
@@ -1221,52 +1715,74 @@
   });
 
   YQ.action('quizReplay', function (el) {
-    if (!session) return;
+    if (!session || !el) return;
     var q = session.questions[session.index];
     if (q && q.speak) YQ.speak(q.speak, { el: el, isKana: q.isKana, reading: q.reading, isJa: !!q.speak });
   });
 
-  YQ.action('orderPick', function (el) {
-    if (!session) return;
-    if (session.mode !== 'exam' && isCurrentLocked()) return;
-    var i = parseInt(el.getAttribute('data-i'), 10);
+  // ---------------- 单词排序板交互 ----------------
+  function currentOrderBoard() {
+    if (!session) return null;
     var q = session.questions[session.index];
+    return q && isWordOrderQuestion(q) ? q : null;
+  }
+
+  function orderIsDone() {
+    return isMicroMode() && isCurrentLocked();
+  }
+
+  // 动作按钮在点击时可能已被重画（节点脱离文档）：整块 Board 重绘后不再响应。
+  function isLiveNode(el) {
+    if (!el) return false;
+    if (!global.document || !global.document.body) return true;
+    return global.document.body.contains(el);
+  }
+
+  // 点词块：放进第一个空槽位（同一块只能放一次）。
+  YQ.action('orderPickTile', function (el) {
+    var q = currentOrderBoard();
+    if (!q || orderIsDone() || !isLiveNode(el)) return;
+    var i = parseInt(el.getAttribute('data-i'), 10);
+    if (isNaN(i)) return;
     var ans = session.answers[session.index];
-    if (!Array.isArray(ans)) ans = [];
-    if (ans.length >= q.o.length) return;
-    ans = ans.concat([i]);
+    ans = Array.isArray(ans) ? ans.slice() : [];
+    if (ans.indexOf(i) >= 0) return;
+    if (ans.length >= orderSlotCount(q)) return;
+    ans.push(i);
     session.answers[session.index] = ans;
     YQ.haptic(8);
     repaint();
-    if (ans.length === q.o.length) {
-      if (session.mode === 'exam') checkAfterFullOrder();
-      else YQ.toast('排好了，点「确认排序」', 1200);
-    }
+    if (ans.length === orderSlotCount(q)) YQ.toast('排好了，点「确认排序」', 1200);
   });
 
-  function checkAfterFullOrder() {
-    // 全部词都排好了：不自动提交，只提示
-    YQ.toast('排好了，点「' + (session.index === session.questions.length - 1 ? '提交' : '下一题') + '」', 1200);
-  }
-
-  YQ.action('orderUnpick', function (el) {
-    if (!session) return;
-    if (session.mode !== 'exam' && isCurrentLocked()) return;
-    var i = parseInt(el.getAttribute('data-i'), 10);
-    var ans = session.answers[session.index] || [];
-    session.answers[session.index] = ans.filter(function (x) { return x !== i; });
+  // 点已填充的槽位：把词块撤回词库（提交前才可撤回）。
+  YQ.action('orderRemoveSlot', function (el) {
+    var q = currentOrderBoard();
+    if (!q || orderIsDone() || !isLiveNode(el)) return;
+    var pos = parseInt(el.getAttribute('data-pos'), 10);
+    var ans = session.answers[session.index];
+    if (!Array.isArray(ans) || isNaN(pos) || pos < 0 || pos >= ans.length) return;
+    var next = ans.slice();
+    next.splice(pos, 1);
+    session.answers[session.index] = next;
     YQ.haptic(8);
     repaint();
   });
 
-  YQ.action('quizConfirmOrder', function () {
-    if (!session || session.mode === 'exam') return;
-    var q = session.questions[session.index];
+  YQ.action('orderClear', function (el) {
+    var q = currentOrderBoard();
+    if (!q || orderIsDone() || !isLiveNode(el)) return;
+    session.answers[session.index] = [];
+    YQ.haptic(8);
+    repaint();
+  });
+
+  YQ.action('orderSubmit', function (el) {
+    var q = currentOrderBoard();
+    if (!q || session.mode === 'exam' || isCurrentLocked() || !isLiveNode(el)) return;
     var ans = session.answers[session.index];
-    if (!q || q.t !== 'order') return;
-    if (isCurrentLocked()) return;
-    if (!Array.isArray(ans) || ans.length !== q.o.length) {
-      YQ.toast('还没排完，把所有词语都用上');
+    if (!Array.isArray(ans) || ans.length !== orderSlotCount(q)) {
+      YQ.toast('还没排完，把 ' + orderSlotCount(q) + ' 个词块全部放好');
       return;
     }
     commitCurrentAnswer();
@@ -1283,9 +1799,9 @@
     var q = session.questions[session.index];
     var ans = session.answers[session.index];
     if (session.mode !== 'exam') {
-      if (q.t === 'order') {
-        if (!Array.isArray(ans) || ans.length !== q.o.length) {
-          YQ.toast('还没排完，把所有词语都用上');
+      if (isWordOrderQuestion(q)) {
+        if (!Array.isArray(ans) || ans.length !== orderSlotCount(q)) {
+          YQ.toast('还没排完，把全部词块放好');
           return;
         }
         if (!isCurrentLocked()) {
@@ -1309,8 +1825,8 @@
       YQ.toast('先选一个答案吧');
       return;
     }
-    if (ans instanceof Array && ans.length !== q.o.length) {
-      YQ.toast('还没排完，把所有词语都用上');
+    if (ans instanceof Array && ans.length !== orderSlotCount(q)) {
+      YQ.toast('还没排完，把全部词块放好');
       return;
     }
     if (session.index >= session.questions.length - 1) return;
@@ -1319,7 +1835,7 @@
   });
 
   YQ.action('quizExit', function () {
-    YQ.confirm('退出练习？', '本次作答不会记录。', '退出').then(function (ok) {
+    YQ.confirm('退出练习？', session&&session.adaptive?'已完成的练习会保留。':'本次作答不会记录。', '退出').then(function (ok) {
       if (!ok) return;
       var completed = !!(session && session._cpCompleted);
       if (YQ && typeof YQ.stopSpeak === 'function') {
@@ -1338,8 +1854,8 @@
     if (session.mode !== 'exam') {
       var q = session.questions[session.index];
       var ans = session.answers[session.index];
-      if (q && q.t === 'order' && (!Array.isArray(ans) || ans.length !== q.o.length)) {
-        YQ.toast('还没排完，把所有词语都用上');
+      if (q && isWordOrderQuestion(q) && (!Array.isArray(ans) || ans.length !== orderSlotCount(q))) {
+        YQ.toast('还没排完，把全部词块放好');
         return;
       }
       if (!isCurrentLocked()) {
@@ -1347,7 +1863,9 @@
         return;
       }
     }
-    var unanswered = session.answers.filter(function (a) { return a === null; }).length;
+    var unanswered = session.answers.filter(function (a, i) {
+      return !isAnswered(session.questions[i], a);
+    }).length;
     var doSubmit = function () { finish(); };
     if (unanswered > 0) {
       YQ.confirm('还有 ' + unanswered + ' 题没答', '未作答的题目会算错，确定提交吗？', '提交').then(function (ok) {
@@ -1374,9 +1892,17 @@
   });
 
   function finish() {
+    if (!session || session.result) return;
+    if (session.adaptive) {
+      var resume=session.resume;session=null;
+      if(YQ.stopSpeak)YQ.stopSpeak();
+      resume();return;
+    }
+    if (session.preview) { session=null; YQ.go('/home',true); return; }
     var originals = [];
     var retries = [];
     session.questions.forEach(function (q, i) {
+      if (q.recall) return;
       var item = { q: q, ans: session.answers[i], index: i };
       if (q && q._requeue) retries.push(item);
       else originals.push(item);
@@ -1449,6 +1975,7 @@
       kind: session.kind,
       level: session.level,
       mode: session.mode,
+      practiceKind: session.practiceKind || '',
       total: total,
       correct: correct,
       requeueTotal: requeueTotal,
@@ -1461,20 +1988,21 @@
 
     // 只有真正掌握（passed）才解锁战役节点；未通关时保留战役上下文，
     // 等「立即重练错题」全部做对后再解锁，绝不提前 complete。
-    if (passed && !session._cpCompleted) {
-      session._cpCompleted = true;
-      if (global.YQ && typeof global.YQ.completeCampaignNode === 'function') {
-        global.YQ.completeCampaignNode('quiz');
-      }
+    if (passed && !session._cpCompleted && typeof YQ.completeCampaignNode === 'function') {
+      var unitId = session.originSpec && session.originSpec.unitId;
+      if (unitId) session._cpCompleted = YQ.completeCampaignNode('yq_unit_quiz_' + unitId);
+      else if (session.mode === 'campaignWords') session._cpCompleted = YQ.completeCampaignNode('words');
     }
 
     if (session.kind === 'grammar') {
       var entry = {
         id: session.id,
+        unitId: session.originSpec && session.originSpec.unitId,
         at: session.result.at,
         title: session.title,
         subtitle: session.subtitle,
         level: session.level,
+        practiceKind: session.practiceKind || '',
         total: total,
         correct: correct,
         qids: originals.map(function (item) { return item.q.i; }),
@@ -1490,11 +2018,6 @@
     if (global.YQ && global.YQ.Progress && global.YQ.Progress.pulseGain) {
       global.YQ.Progress.pulseGain('grammar', { correct: correct, total: total, cleared: clearedCount });
     }
-    var originUnitId = session.originSpec && session.originSpec.unitId;
-    // 单元通关旗标同样只在真正掌握时写入，避免未通关却假解锁下一关。
-    if (passed && originUnitId) {
-      try { global.localStorage.setItem('yq_unit_quiz_' + session.originSpec.unitId, '1'); } catch (e) { /* storage may be full */ }
-    }
     if (passed && global.YQ_SFX && global.YQ_SFX.victory) {
       try { global.YQ_SFX.victory(); } catch (e2) { /* audio never blocks */ }
     }
@@ -1505,50 +2028,72 @@
   // ---------------- result ----------------
   function answerText(q, ans) {
     if (ans === null || ans === undefined) return '未作答';
-    if (q.t === 'order') {
+    if (isWordOrderQuestion(q)) {
       if (!Array.isArray(ans) || !ans.length) return '未作答';
-      return ans.map(function (i) { return optText(q.o[i]); }).join('　');
+      return ans.map(function (i) { return orderIndexToText(q, i); }).join('　');
     }
     if (q.drill) return optText(q.options && q.options[ans]);
     return optText(q.o[ans]);
   }
 
   function correctText(q) {
+    // 排序题的正确文本是词块序列，优先于 drill 的单选正确答案。
+    if (isWordOrderQuestion(q)) return orderTexts(q).join('　');
     if (q.drill) {
       var target = Array.isArray(q.answer) ? q.answer[0] : q.answer;
       return optText(q.options && q.options[target]);
     }
-    if (q.t === 'order') {
-      return (q.a || []).map(function (i) { return optText(q.o[i]); }).join('　');
-    }
     return optText(q.o[Array.isArray(q.a) ? q.a[0] : q.a]);
   }
 
+  // 回顾卡的选项列表：排序题按「你的顺序」标注每块对/错，并列出正确语序。
+  function orderReviewHtml(q, ans) {
+    var expected = orderTexts(q);
+    var picked = (Array.isArray(ans) && ans.length) ? ans : [];
+    var html = '<div class="review-opts ord-review">';
+    // 有作答：按用户顺序逐位对比，错的标出正确词块。
+    for (var i = 0; i < expected.length; i++) {
+      var pickedIdx = i < picked.length ? picked[i] : null;
+      var got = orderIndexToText(q, pickedIdx);
+      var want = expected[i];
+      // 与判分一致：比下标，重复词块也不会把错位顺序误标成正确。
+      var good = pickedIdx === orderAnswer(q)[i];
+      html += '<div class="review-opt ' + (good ? 'right' : 'wrong') + '">' +
+        '<span class="ro-mark">' + (i + 1) + '</span>' +
+        '<div class="ro-body"><span class="ro-text">' + (got ? rubyHtml(got) : YQ.esc('（未填）')) + '</span>' +
+        (good ? '' : '<span class="ro-note">正确：' + rubyHtml(want) + '</span>') + '</div></div>';
+    }
+    html += '</div>' +
+      '<div class="ord-review-correct"><b>正确语序</b> ' +
+      expected.map(function (t) { return '<span class="ord-chip">' + rubyHtml(t) + '</span>'; }).join('<span class="ord-join">·</span>') +
+      '</div>';
+    return html;
+  }
+
   function reviewOptions(q, ans) {
+    if (isWordOrderQuestion(q)) return orderReviewHtml(q, ans);
     var options = q.drill ? q.options : q.o;
-    var order = q.t === 'order';
-    var indices = order ? (q.a || []) : options.map(function (opt, i) { return i; });
     var correct = q.drill ? q.answer : q.a;
-    return '<div class="review-opts">' + indices.map(function (i, pos) {
-      var opt = options[i];
+    return '<div class="review-opts">' + options.map(function (opt, i) {
       var text = optText(opt);
       var isAns = Array.isArray(correct) ? correct.indexOf(i) >= 0 : correct === i;
-      var isPick = order ? Array.isArray(ans) && ans[pos] === i : ans === i;
+      var isPick = ans === i;
       var cls = isAns ? 'right' : (isPick ? 'wrong' : '');
-      var tag = order ? '' : (isAns ? (isPick ? '你的选择 · 正确' : '正确答案') : (isPick ? '你的选择' : ''));
+      var tag = isAns ? (isPick ? '你的选择 · 正确' : '正确答案') : (isPick ? '你的选择' : '');
       var optionJa = !q.drill || !!q.isKana;
       var speech = !q.chineseOptions && YQ.canSpeak(text, { isJa: optionJa }) ? ' data-act="speak" role="button" tabindex="0" data-text="' +
         YQ.esc(text) + '"' + (optionJa ? ' data-ja="1"' : '') + (q.isKana ? ' data-kana="1"' : '') : '';
       return '<div class="review-opt ' + cls + '"' + speech + '>' +
-        '<span class="ro-mark">' + (order ? pos + 1 : (isAns ? '✓' : (isPick ? '✕' : ''))) + '</span>' +
-        '<div class="ro-body"><span class="ro-text">' + YQ.esc(text) + '</span>' +
+        '<span class="ro-mark">' + (isAns ? '✓' : (isPick ? '✕' : '')) + '</span>' +
+        '<div class="ro-body"><span class="ro-text">' + (q.chineseOptions ? YQ.esc(text) : rubyHtml(text)) + '</span>' +
         mixedRow(optNote(opt), 'ro-note-row', 'mini-speak', '朗读选项注释', 'ro-note') + '</div>' +
         (tag ? '<span class="ro-tag">' + tag + '</span>' : '') + '</div>';
     }).join('') + '</div>';
   }
 
   function reviewLine(label, text, cls, opts) {
-    return '<div class="review-line">' + label + '<b class="' + cls + '">' + YQ.esc(text) + '</b>' +
+    var shown = (opts && opts.ruby) ? rubyHtml(text) : YQ.esc(text);
+    return '<div class="review-line">' + label + '<b class="' + cls + '">' + shown + '</b>' +
       YQ.speechButton('mini-speak', '朗读' + label.slice(0, -1), text, opts) + '</div>';
   }
 
@@ -1557,7 +2102,7 @@
     var badge = '<span class="badge badge-q">Q' + (index + 1) + '</span>';
     var tag = '<span class="' + (ok ? 'tag-ok' : 'tag-bad') + '">' + (ok ? '正确' : '错误') + '</span>';
     var start = '<div class="review-card ' + (ok ? 'ok' : 'bad') + '" id="review-q-' + index + '">';
-    if (q.drill) {
+    if (q.drill && !isWordOrderQuestion(q)) {
       if (!ok) {
         // 错题回顾：题目译文 + 正确答案（含译文）vs 你的选择（含错因）+ 考点解析 + 朗读。
         var dp = parseFeedbackParts(q, ans);
@@ -1568,42 +2113,54 @@
       }
       return start + '<div class="review-head">' + badge + tag + '</div>' +
         drillHead(q, true) + mixedRow(q.hint, 'prompt-row', 'mini-speak', '朗读提示', 'drill-hint') +
-        reviewLine('你选：', answerText(q, ans), '', { isKana: q.isKana }) +
+        fbZhBlockHtml(parseFeedbackParts(q, ans)) +
         reviewOptions(q, ans) + explanation(q.explain) + '</div>';
     }
 
-    if (!ok) {
-      var parts = parseFeedbackParts(q, ans);
-      return start + '<div class="qmeta">' + badge +
-        '<span class="badge">' + (TYPE_LABEL[q.t] || '选择') + '</span>' +
-        '<span class="badge badge-lvl">' + YQ.esc(q.l) + '</span>' + tag +
-        YQ.speechButton('q-speak', '朗读完整题干', q.s, { isJa: true }) + '</div>' +
-        '<div class="stem' + (q.t === 'star' ? ' star' : '') + '">' + stemHtml(q) + '</div>' + promptHtml(q.p) +
-        fbZhBlockHtml(parts) + fbDiffBlockHtml(parts, q) +
-        reviewOptions(q, ans) + fbRuleBlockHtml(parts) + '</div>';
-    }
-
-    var sentence = completedSentence(q);
-    return start + '<div class="qmeta">' + badge +
+    // 排序题回顾 = 你的排序 vs 正确语序 + 完整正确句（带振假名与朗读按钮）。
+    var wordOrder = isWordOrderQuestion(q);
+    var headMeta = '<div class="qmeta">' + badge +
       '<span class="badge">' + (TYPE_LABEL[q.t] || '选择') + '</span>' +
       '<span class="badge badge-lvl">' + YQ.esc(q.l) + '</span>' + tag +
-      YQ.speechButton('q-speak', '朗读完整题干', q.s, { isJa: true }) + '</div>' +
-      '<div class="stem' + (q.t === 'star' ? ' star' : '') + '">' + stemHtml(q) + '</div>' + promptHtml(q.p) +
-      (sentence ? '<div class="complete-sent"><div><b>完整句子</b><div>' +
-        YQ.formatStemSegments(sentence) + '</div></div>' +
-        YQ.speechButton('mini-speak', '朗读完整句子', sentence, { isJa: true }) + '</div>' : '') +
-      reviewOptions(q, ans) + explanation(q.e) + '</div>';
+      (wordOrder ? '' : YQ.speechButton('q-speak', '朗读完整题干', q.s, { isJa: true })) + '</div>';
+    var stemBlock = wordOrder
+      // 有 4 个空位时保留「带槽位的题干」作为提示；否则 sentBlock 已经给出完整
+      // 句子，再画一遍 starStemHtml(q.s) 会重复整句。
+      ? (orderSentenceParts(q) ? '<div class="stem star">' + starStemHtml(q.s) + '</div>' : '')
+      : '<div class="stem' + (q.t === 'star' ? ' star' : '') + '">' + stemHtml(q) + '</div>' + promptHtml(q.p);
+    var sentence = completedSentence(q);
+    var orderExplain = parseFeedbackParts(q, ans).analysis;
+    var sentBlock = (wordOrder && sentence)
+      ? '<div class="complete-sent"><div><b>完整句子</b><div>' +
+        rubyStemHtml(sentence) + '</div></div>' +
+        YQ.speechButton('mini-speak', '朗读完整句子', sentence, { isJa: true }) + '</div>'
+      : '';
+
+    if (!ok) {
+      var parts = parseFeedbackParts(q, ans);
+      return start + headMeta + stemBlock +
+        fbZhBlockHtml(parts) +
+        (wordOrder ? '' : fbDiffBlockHtml(parts, q)) +
+        reviewOptions(q, ans) + (wordOrder ? sentBlock : '') + fbRuleBlockHtml(parts) + '</div>';
+    }
+
+    return start + headMeta + stemBlock +
+      fbZhBlockHtml(parseFeedbackParts(q, ans)) + (wordOrder ? sentBlock : (sentence ? '<div class="complete-sent"><div><b>完整句子</b><div>' +
+        rubyStemHtml(sentence) + '</div></div>' +
+        YQ.speechButton('mini-speak', '朗读完整句子', sentence, { isJa: true }) + '</div>' : '')) +
+      reviewOptions(q, ans) + explanation(orderExplain) + '</div>';
   }
 
   function grammarQuestionPool(level) {
-    var pool = (D && D.QUESTIONS && D.QUESTIONS.length ? D.QUESTIONS : (D && D.questions)) ||
-      (global.YQ_DATA && global.YQ_DATA.questions) || [];
+    var raw = (global.YQ_QUESTIONS && global.YQ_QUESTIONS.length) ? global.YQ_QUESTIONS : [];
+    var pool = raw.length ? raw.slice() :
+      (D && D.QUESTIONS && D.QUESTIONS.length ? D.QUESTIONS.slice() : (D && D.questions ? D.questions.slice() : []));
+    if (!pool.length && global.YQ_DATA && global.YQ_DATA.questions) pool = global.YQ_DATA.questions.slice();
     pool = pool.filter(function (q) {
       return q && (q.t === 'choice' || q.t === 'order' || q.t === 'star');
     });
     if (level && level !== 'ALL') {
-      var same = pool.filter(function (q) { return q.l === level; });
-      if (same.length) return same;
+      return pool.filter(function (q) { return withinLevel(q, level); });
     }
     return pool;
   }
@@ -1652,6 +2209,7 @@
       (g.u ? '<div class="q-gs-label">用法</div><div class="q-gs-text">' + YQ.esc(g.u) + '</div>' : '') +
       example +
       (g.n ? '<div class="q-gs-label">注意</div><div class="q-gs-text">' + YQ.esc(g.n) + '</div>' : '') +
+      (YQ.Atlas ? YQ.Atlas.grammar(g) : '') +
       '<button type="button" class="btn ghost q-gs-close" data-act="microCloseSheet">收起</button>' +
       '</div>';
   }
@@ -1673,7 +2231,8 @@
     var backTxt = YQ.prevLabel ? YQ.prevLabel('首页') : '首页';
     var canAgain = !!(session && session.kind === 'grammar' && session.mode !== 'history') && !failed;
     var modeTag = session && session.kind === 'grammar' && session.mode && session.mode !== 'history'
-      ? (session.mode === 'exam' ? '模拟考' : '3 分钟微刷')
+      ? (session.mode === 'exam' ? '模拟考'
+        : (session.practiceKind === 'big' ? '大练习 · 综合实战' : '小练习 · 随堂巩固'))
       : '';
     var requeueBadge = '';
     if (res.requeueTotal) {
@@ -1757,7 +2316,9 @@
           '<button class="btn ghost" data-act="goto" data-to="/me/wrong">错题本</button>' +
           (failed
             ? '<button class="btn ghost" data-act="resultHome">先回主页</button>'
-            : '<button class="btn primary" data-act="resultHome">返回' + YQ.esc(backTxt) + '</button>') +
+            : (session && session._cpCompleted && session.originSpec.unitId
+              ? '<button class="btn primary" data-act="resultNextLesson">进入下一项 →</button>'
+              : '<button class="btn primary" data-act="resultHome">返回' + YQ.esc(backTxt) + '</button>')) +
         '</div>' +
       '</div>';
 
@@ -1808,7 +2369,14 @@
       try { global.YQ.cancelCampaignNode(); } catch (e2) { /* ignore */ }
     }
     session = null;
-    YQ.go('/home', true);
+    if (!gaveUp && typeof YQ.back === 'function') YQ.back('/home');
+    else YQ.go('/home', true);
+  });
+
+  YQ.action('resultNextLesson', function () {
+    if (!session || !session._cpCompleted || !session.result || !session.result.passed) return;
+    if (YQ.stopSpeak) YQ.stopSpeak();
+    if (YQ.continueAfterLessonQuiz(session.originSpec.unitId)) session = null;
   });
 
   YQ.action('microGrammar', function (el) {
@@ -1853,12 +2421,17 @@
     var spec = session.originSpec || {};
     var level = spec.level || session.level ||
       (YQ.state && YQ.state.settings ? YQ.state.settings.level : '');
+    // 「再来 5 题」永远是小练习：只出选择题，不出单词排序。
     var exclude = {};
     var source = (session.result && session.result.details) || [];
     source.forEach(function (item) {
       if (item && item.q && item.q.i !== null && item.q.i !== undefined) exclude[String(item.q.i)] = true;
     });
-    var qs = pickFreshQuestions(level, 5, exclude);
+    var qs = spec.unitId ? [] : pickFreshQuestions(level, 5, exclude);
+    if (spec.unitId) {
+      var lesson = (global.YQ_LESSONS || []).find(function (l) { return l.i === spec.unitId; });
+      qs = shuffleList(lessonBankQuestions(lesson).filter(function (q) { return !exclude[q.i]; })).slice(0, 5);
+    }
     if (!qs.length) {
       YQ.toast('题库里暂时没有更多题目');
       return;
@@ -1870,7 +2443,8 @@
       questions: qs,
       level: level,
       mode: 'micro',
-      replace: true
+      practiceKind: 'micro',
+      unitId: spec.unitId, replace: true
     });
   });
 
@@ -1902,6 +2476,8 @@
     var level = spec.level || session.level || '';
     var unitId = spec.unitId || '';
     var subtitle = '做对全部 ' + qs.length + ' 道错题，立刻解锁下一关';
+    // 重练沿用原局的小练习 / 大练习身份（大练习的错题可以继续练单词排序）。
+    var kind = session.practiceKind === 'big' ? 'big' : 'micro';
     YQ.haptic(10);
     if (session.kind === 'drill') {
       startDrill({
@@ -1910,7 +2486,7 @@
         questions: qs,
         level: level,
         mode: session.mode === 'exam' ? 'drill' : (session.mode || 'drill'),
-        replace: true
+        unitId: unitId, replace: true
       });
     } else {
       startGrammar({
@@ -1919,6 +2495,8 @@
         questions: qs,
         level: level,
         mode: 'micro',
+        practiceKind: kind,
+        exactQuestions: true,
         unitId: unitId,
         replace: true
       });
@@ -1939,11 +2517,37 @@
     var kind = session.kind;
     var title = session.title, subtitle = session.subtitle, level = session.level;
     var mode = session.mode === 'exam' ? 'exam' : 'micro';
-    if (kind === 'grammar') startGrammar({ title: title, subtitle: subtitle, questions: qs, level: level, mode: mode, replace: true });
-    else startDrill({ title: title, subtitle: subtitle, questions: qs, level: level, mode: session.mode, replace: true });
+    if (kind === 'grammar') {
+      // 重做整局：严格沿用原题，不再从同级别题库补题（否则题量与副标题会对不上）。
+      var practiceKind = session.practiceKind;
+      if (practiceKind !== 'big' && practiceKind !== 'micro') {
+        practiceKind = session.mode === 'exam' ? 'big' : 'micro';
+        // 历史记录没有 practiceKind 时，按题里是否存在单词排序推断，避免重做时把排序题过滤掉。
+        for (var qi = 0; qi < qs.length; qi++) {
+          if (isWordOrderQuestion(qs[qi])) { practiceKind = 'big'; break; }
+        }
+      }
+      var unitId = (session.originSpec && session.originSpec.unitId) || '';
+      startGrammar({ title: title, subtitle: subtitle, questions: qs, level: level, mode: mode, practiceKind: practiceKind, exactQuestions: true, unitId: unitId, replace: true });
+    } else {
+      startDrill({ title: title, subtitle: subtitle, questions: qs, level: level, mode: session.mode, unitId: (session.originSpec || {}).unitId, replace: true });
+    }
   });
 
   YQ.route('/quiz', renderQuiz);
+  // Local, non-persistent listening preview; the actual drill renderer and controls are reused.
+  if (global.location && global.location.hostname==='127.0.0.1') {
+    YQ.route('/listen-preview',function(){
+      if (!session || !session.preview) {
+        var samples=[['私は学生です。','わたしはがくせいです。','我是学生。'],['こんにちは','こんにちは','你好。'],['こんばんは','こんばんは','晚上好。']];
+        var pool=samples.map(function(s){return {speech:s[0],reading:s[1],question:s[2],type:'句型',source:'试听',hint:s[0]==='私は学生です。'?'「私は」的助词は读作 wa。':'末尾写「は」，读作 wa。'};});
+        var questions=pool.map(function(item){return enrichQuestion(YQ.Recall.question(item,pool));});
+        session={preview:true,kind:'drill',mode:'drill',title:'试听 · 不记分',id:nowId(),index:0,questions:questions,
+          answers:questions.map(function(){return null;}),locked:questions.map(function(){return false;})};
+      }
+      return renderQuiz();
+    });
+  }
   YQ.route('/result', renderResult);
 
   /** 用历史记录打开只读结果页 */
@@ -1954,6 +2558,8 @@
       title: res.title,
       subtitle: res.subtitle,
       level: res.level,
+      originSpec: { unitId: res.unitId || '', level: res.level },
+      practiceKind: res.practiceKind || '',
       questions: res.details.map(function (d) { return d.q; }),
       answers: res.details.map(function (d) { return d.ans; }),
       index: 0,
@@ -1966,6 +2572,9 @@
   }
 
   global.YQ_QUIZ = {
+    withinLevel: withinLevel,
+    lessonBankQuestions: lessonBankQuestions,
+    lessonDrillQuestions: lessonDrillQuestions,
     startGrammar: startGrammar,
     startDrill: startDrill,
     session: function () { return session; },

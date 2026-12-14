@@ -147,6 +147,7 @@
     if (opts && opts.speakOnKey === false) return;
     var yq = global.YQ || YQ;
     if (!yq || typeof yq.speak !== 'function') return;
+    if (ch==='は' && opts && opts.value===opts.target && /^(こんにちは|こんばんは)$/.test(opts.target)) ch='わ';
     try { yq.speak(ch, { isKana: true }); } catch (e) {}
   }
 

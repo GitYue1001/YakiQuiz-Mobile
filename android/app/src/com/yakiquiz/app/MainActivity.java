@@ -31,7 +31,12 @@ import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLDecoder;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -52,6 +57,7 @@ public class MainActivity extends Activity {
     private static final String BASE = "https://" + HOST + "/";
 
     private WebView webView;
+    private final ExecutorService releaseExecutor = Executors.newSingleThreadExecutor();
     private final JaTtsEngine jaEngine = new JaTtsEngine(this);
     /** Maps the engine's int utterance ids back to the JavaScript string ids. */
     private final Map<Integer, String> ttsPending = new HashMap<>();
@@ -200,6 +206,53 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> {
             if (webView != null && !destroyed) webView.evaluateJavascript(js, null);
         });
+    }
+
+    private void checkRelease(String id) {
+        runOnUiThread(() -> {
+            if (destroyed) return;
+            String version;
+            try {
+                version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+                version = "";
+            }
+            final String installedVersion = version == null ? "" : version;
+            releaseExecutor.execute(() -> fetchRelease(id, installedVersion));
+        });
+    }
+
+    private void fetchRelease(String id, String installedVersion) {
+        int status = 0;
+        String body = "";
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL("https://api.github.com/repos/Rensama808/YakiQuiz-Mobile/releases/latest").openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(6000);
+            connection.setReadTimeout(8000);
+            connection.setRequestProperty("Accept", "application/vnd.github+json");
+            connection.setRequestProperty("User-Agent", "YakiQuiz-Mobile-Update-Checker");
+            status = connection.getResponseCode();
+            if (status == HttpURLConnection.HTTP_OK) {
+                try (InputStream input = connection.getInputStream()) {
+                    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                    byte[] chunk = new byte[4096];
+                    int count;
+                    while ((count = input.read(chunk)) != -1) {
+                        if (buffer.size() + count > 262144) break;
+                        buffer.write(chunk, 0, count);
+                    }
+                    if (count == -1) body = new String(buffer.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+                }
+            }
+        } catch (Exception ignored) {
+            status = 0;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+        evaluate("window.YQ && YQ.Update && YQ.Update.receive(" + JSONObject.quote(id) + ", "
+                + JSONObject.quote(installedVersion) + ", " + status + ", " + JSONObject.quote(body) + ")");
     }
 
     private void notifyTtsReady() {
@@ -387,8 +440,98 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
+    private static final int EXPORT_FILE = 6301, IMPORT_FILE = 6302, MAX_FILE = 12 * 1024 * 1024;
+    private String pendingBackup;
+
+    private void backupResult(String status, String data) {
+        evaluate("window.YQ && YQ.Backup && YQ.Backup.receive(" + JSONObject.quote(status) + "," + JSONObject.quote(data) + ")");
+    }
+
+    private void chooseBackup(String text) {
+        runOnUiThread(() -> {
+            if (destroyed) return;
+            boolean exporting = text != null;
+            if (exporting && text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_FILE) {
+                backupResult("error", ""); return;
+            }
+            pendingBackup = text;
+            Intent pick = new Intent(exporting ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType(exporting ? "application/json" : "*/*");
+            if (exporting) pick.putExtra(Intent.EXTRA_TITLE, "YakiQuiz-" + System.currentTimeMillis() + ".json");
+            try { startActivityForResult(pick, exporting ? EXPORT_FILE : IMPORT_FILE); }
+            catch (Exception e) { pendingBackup = null; backupResult("error", ""); }
+        });
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != EXPORT_FILE && code != IMPORT_FILE) return;
+        final String pending = pendingBackup;
+        pendingBackup = null;
+        if (result != RESULT_OK || data == null || data.getData() == null) { backupResult("cancel", ""); return; }
+        final android.net.Uri uri = data.getData();
+        if (!"content".equals(uri.getScheme())) { backupResult("error", ""); return; }
+        releaseExecutor.execute(() -> {
+            try {
+                if (code == EXPORT_FILE) {
+                    if (pending == null) throw new IOException();
+                    try (java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) throw new IOException();
+                        out.write(pending.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                    backupResult("saved", "");
+                } else {
+                    try (InputStream in = getContentResolver().openInputStream(uri)) {
+                        if (in == null) throw new IOException();
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        byte[] chunk = new byte[8192]; int count;
+                        while ((count = in.read(chunk)) != -1) {
+                            if (out.size() + count > MAX_FILE) throw new IOException();
+                            out.write(chunk, 0, count);
+                        }
+                        backupResult("loaded", out.toString("UTF-8"));
+                    }
+                }
+            } catch (Exception e) { backupResult("error", ""); }
+        });
+    }
+
     /** Exposed to JavaScript as window.Android */
     public class Bridge {
+        @JavascriptInterface public void exportProgress(String text) { if (text != null) chooseBackup(text); }
+        @JavascriptInterface public void importProgress() { chooseBackup(null); }
+
+        @JavascriptInterface public boolean downloadRelease(String version) {
+            if (version == null || !version.matches("v?[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}")) return false;
+            String file = "YakiQuiz-Android-" + version.replace("v", "") + ".apk";
+            String url = "https://github.com/Rensama808/YakiQuiz-Mobile/releases/download/" + version + "/" + file;
+            try {
+                if (android.os.Build.VERSION.SDK_INT < 29) {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+                    return true;
+                }
+                android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                android.app.DownloadManager.Request request = new android.app.DownloadManager.Request(android.net.Uri.parse(url));
+                request.setTitle(file).setMimeType("application/vnd.android.package-archive")
+                        .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, file);
+                dm.enqueue(request);
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void checkRelease(String id) {
+            if (id != null && id.matches("[0-9]{1,20}")) MainActivity.this.checkRelease(id);
+        }
+
+        @JavascriptInterface
+        public void openRelease(String url) {
+            if (url == null || !(url.equals("https://github.com/Rensama808/YakiQuiz-Mobile/releases") || url.matches("https://github\\.com/Rensama808/YakiQuiz-Mobile/releases/download/v?[0-9]+\\.[0-9]+\\.[0-9]+/YakiQuiz-Android-[0-9]+\\.[0-9]+\\.[0-9]+\\.apk"))) return;
+            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception ignored) {}
+        }
+
         @JavascriptInterface
         public void speak(String text) { speak(text, 0.92f); }
 
@@ -632,6 +775,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        releaseExecutor.shutdownNow();
         jaEngine.release();
         if (tts != null) {
             try {
