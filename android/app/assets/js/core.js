@@ -41,7 +41,12 @@
     wrong: [],
     history: [],
     lessons: {},
-    lastSession: null
+    lastSession: null,
+    // 七日打卡：每天一个新词，学完盖章；第 7 天要先通过 7 词复习测试。
+    // days  已盖章的 7 天（一条一天，含当天学过的词，便于回看）
+    // today 今天正在学、还没盖章的词（跨天自动作废）
+    // test  第 7 天的复习测试成绩（cycle 对不上就作废）
+    checkin: { cycle: 1, days: [], today: null, test: null, history: [], notice: '' }
   };
 
   // Instant speed pill steps: 0.7× / 0.85× / 1.0× / 1.2×. Free-floating legacy
@@ -2572,6 +2577,7 @@
     '/roadmap':       '路线图',
     '/stats':         '学习进度',
     '/daily':         '每日学习',
+    '/checkin':       '七日打卡',
     '/learn':         '五十音',
     '/lookup':        '查表',
     '/learn/words':   '词库',
@@ -2920,7 +2926,7 @@
     var tnav = $('#thumb-nav');
     if (tnav) {
       var tab = /^\/(me|settings|guides|about)/.test(cur)?3:/^\/(growth|stats)/.test(cur)?2:
-        /^\/(home|guided|foundation|roadmap|lesson\/|daily)/.test(cur)?0:1;
+        /^\/(home|guided|foundation|roadmap|lesson\/|daily|checkin)/.test(cur)?0:1;
       if (cur === '/foundation' && navStack[1] === '/growth') tab = 2;
       var icons=[
         'M3 5Q8 3 12 6Q16 3 21 5V20Q16 18 12 21Q8 18 3 20ZM12 6V21',

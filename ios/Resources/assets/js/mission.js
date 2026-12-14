@@ -3,7 +3,7 @@
   'use strict';
   var Y=g.YQ,C=Y.Coach,e=Y.esc, draft, launch;
   var stages={S0:'零基础',N5:'入门',N4:'初级',N3:'中级',N2:'进阶',N1:'高阶'};
-  var tools=[['/roadmap','主线路线','按单元续学'],['/learn','五十音','认读 · 描红'],['/learn/words','单词','拼写 · 听辨'],['/kanji','汉字','字形 · 读音'],['/learn/lessons','系统课','语法 · 例句'],['/practice','自由练习','分级题库'],['/review','间隔复习','到期记忆卡'],['/lookup','查表','查词与假名'],['/lab','朗读实验室','输入日语点读'],['/me/wrong','错题本','重练错题'],['/atlas','言の庭','图解 · 词典']];
+  var tools=[['/roadmap','主线路线','按单元续学'],['/checkin','七日打卡','每日一词 · 盖章'],['/learn','五十音','认读 · 描红'],['/learn/words','单词','拼写 · 听辨'],['/kanji','汉字','字形 · 读音'],['/learn/lessons','系统课','语法 · 例句'],['/practice','自由练习','分级题库'],['/review','间隔复习','到期记忆卡'],['/lookup','查表','查词与假名'],['/lab','朗读实验室','输入日语点读'],['/me/wrong','错题本','重练错题'],['/atlas','言の庭','图解 · 词典']];
   function btn(label,act,val,cls){return '<button type="button" class="'+(cls||'op-line')+'" data-act="'+act+'" data-v="'+e(val||'')+'">'+label+'</button>';}
   function link(to,label,cls){return '<button type="button" class="'+(cls||'op-line')+'" data-act="goto" data-to="'+to+'">'+label+'<b aria-hidden="true">↗</b></button>';}
   function title(code,text){return '<div class="op-label"><i></i>'+code+'</div><h2>'+text+'</h2>';}
@@ -93,7 +93,8 @@
       '<section class="op-hero" data-guide="campaign-map"><div class="op-coordinate"><b>'+mark+'</b><span>'+counter+'</span></div>'+
       '<div class="op-track" role="progressbar" aria-label="'+(solo?'词书练习进度':'阶段进度')+'" aria-valuenow="'+ratio+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+ratio+'%"></i></div>'+
       '<div class="op-scene">'+landscape()+'<div class="op-now">'+note+'</div><h1>'+e(display)+'</h1><p>'+e(label)+'</p></div></section>'+
-      W.switcher(solo)+'<button type="button" class="op-main" data-act="opStudy" data-kind="'+(node?node.kind:gate&&!solo?'check':'clear')+'" data-unit="'+e(unit?unit.id:'')+'"><span>'+cta+'</span><b aria-hidden="true">→</b></button></div>';
+      W.switcher(solo)+'<button type="button" class="op-main" data-act="opStudy" data-kind="'+(node?node.kind:gate&&!solo?'check':'clear')+'" data-unit="'+e(unit?unit.id:'')+'"><span>'+cta+'</span><b aria-hidden="true">→</b></button>'+
+      (Y.Checkin&&Y.Checkin.strip?Y.Checkin.strip():'')+'</div>';
   }
   Y.action('opStudy',function(){if(launch){var start=launch;launch=null;start();}});
   function explore(){return '<div class="op">'+(pinned().length?'<div class="op-pins">'+pinned().map(function(t){return link(t[0],t[1]);}).join('')+'</div>':'')+Y.Journey.map()+link('/atlas','言の庭 · 图解语法与词典')+'<h3 class="jp-heading">自由练习</h3><p>点星标，把常用工具置顶。</p><div class="op-grid">'+tools.map(function(t,i){var on=pinned().indexOf(t)>=0;return '<div class="op-tool">'+link(t[0],'<span>'+t[1]+'<small>'+t[2]+'</small></span>','op-tool-link')+'<button class="op-star" aria-label="固定'+t[1]+'" aria-pressed="'+on+'" data-act="opPin" data-v="'+i+'">'+(on?'★':'☆')+'</button></div>';}).join('')+'</div></div>';}
